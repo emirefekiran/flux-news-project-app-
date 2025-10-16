@@ -18,13 +18,16 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
+  const [shownArticleIds, setShownArticleIds] = useState<Set<string>>(new Set());
   const observerTarget = useRef<HTMLDivElement>(null);
 
   const loadArticles = async () => {
     setIsLoading(true);
+    setShownArticleIds(new Set()); // Reset shown IDs on refresh
     try {
-      const data = await fetchArticles();
+      const data = await fetchArticles([]);
       setArticles(data);
+      setShownArticleIds(new Set(data.map(a => a.id)));
     } catch (error) {
       toast.error("Failed to load articles. Please try again.");
       console.error("Error loading articles:", error);
@@ -38,14 +41,16 @@ const Index = () => {
     
     setIsLoadingMore(true);
     try {
-      const newData = await fetchArticles();
+      const excludeIds = Array.from(shownArticleIds);
+      const newData = await fetchArticles(excludeIds);
       setArticles(prev => [...prev, ...newData]);
+      setShownArticleIds(prev => new Set([...prev, ...newData.map(a => a.id)]));
     } catch (error) {
       console.error("Error loading more articles:", error);
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore]);
+  }, [isLoadingMore, shownArticleIds]);
 
   useEffect(() => {
     loadArticles();

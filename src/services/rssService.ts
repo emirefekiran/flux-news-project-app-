@@ -217,12 +217,18 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   return shuffled;
 };
 
-export const fetchArticles = async (): Promise<Article[]> => {
+export const fetchArticles = async (excludeIds: string[] = []): Promise<Article[]> => {
   // Simulate network delay
   await new Promise(resolve => setTimeout(resolve, 1000));
   
+  // Filter out already shown articles
+  const availableArticles = newsPool.filter(article => !excludeIds.includes(article.id));
+  
+  // If we've shown all articles, reset and use all
+  const poolToUse = availableArticles.length > 0 ? availableArticles : newsPool;
+  
   // Shuffle and select random articles (15-25 articles per fetch for infinite scroll)
-  const shuffled = shuffleArray(newsPool);
+  const shuffled = shuffleArray(poolToUse);
   const count = Math.floor(Math.random() * 11) + 15; // Random between 15-25
   const selected = shuffled.slice(0, count);
   
