@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Article } from "@/types/article";
 import { fetchArticles } from "@/services/rssService";
@@ -14,9 +14,11 @@ const Index = () => {
   const navigate = useNavigate();
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
+  const observerTarget = useRef<HTMLDivElement>(null);
 
   const loadArticles = async () => {
     setIsLoading(true);
@@ -31,9 +33,45 @@ const Index = () => {
     }
   };
 
+  const loadMoreArticles = useCallback(async () => {
+    if (isLoadingMore) return;
+    
+    setIsLoadingMore(true);
+    try {
+      const newData = await fetchArticles();
+      setArticles(prev => [...prev, ...newData]);
+    } catch (error) {
+      console.error("Error loading more articles:", error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [isLoadingMore]);
+
   useEffect(() => {
     loadArticles();
   }, []);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting && !isLoading && !isLoadingMore) {
+          loadMoreArticles();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [loadMoreArticles, isLoading, isLoadingMore]);
 
   const filteredArticles = useMemo(() => {
     let filtered = articles;
@@ -122,15 +160,26 @@ const Index = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredArticles.map((article) => (
-              <ArticleCard
-                key={article.id}
-                article={article}
-                onClick={() => handleArticleClick(article)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredArticles.map((article) => (
+                <ArticleCard
+                  key={article.id}
+                  article={article}
+                  onClick={() => handleArticleClick(article)}
+                />
+              ))}
+            </div>
+            {/* Infinite scroll trigger */}
+            <div ref={observerTarget} className="h-20 flex items-center justify-center mt-6">
+              {isLoadingMore && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <RefreshCw className="h-5 w-5 animate-spin" />
+                  <span>Loading more...</span>
+                </div>
+              )}
+            </div>
+          </>
         )}
       </main>
     </div>

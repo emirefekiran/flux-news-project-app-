@@ -221,9 +221,9 @@ export const fetchArticles = async (): Promise<Article[]> => {
   // Simulate network delay
   await new Promise(resolve => setTimeout(resolve, 1000));
   
-  // Shuffle and select random articles (8-12 articles per fetch)
+  // Shuffle and select random articles (15-25 articles per fetch for infinite scroll)
   const shuffled = shuffleArray(newsPool);
-  const count = Math.floor(Math.random() * 5) + 8; // Random between 8-12
+  const count = Math.floor(Math.random() * 11) + 15; // Random between 15-25
   const selected = shuffled.slice(0, count);
   
   // Update timestamps to be recent
