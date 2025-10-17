@@ -35,7 +35,9 @@ const ArticleDetail = () => {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="font-semibold text-lg">Article</h1>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Flux
+          </h1>
         </div>
       </header>
 
@@ -69,23 +71,35 @@ const ArticleDetail = () => {
         </h1>
 
         {/* Summary */}
-        <div className="prose prose-lg max-w-none mb-8">
-          <p className="text-lg leading-relaxed text-foreground">
+        <div className="prose prose-lg max-w-none mb-6">
+          <p className="text-xl leading-relaxed text-foreground font-medium">
             {article.summary}
           </p>
         </div>
 
-        {/* Read Original Button */}
-        <div className="flex justify-center pt-8 border-t border-border">
-          <Button
-            size="lg"
-            onClick={handleReadOriginal}
-            className="gap-2"
-          >
-            Read Original Article
-            <ExternalLink className="h-4 w-4" />
-          </Button>
-        </div>
+        {/* Full Content */}
+        {article.content && (
+          <div className="prose prose-lg max-w-none mb-8">
+            <div className="text-base leading-relaxed text-foreground whitespace-pre-line">
+              {article.content}
+            </div>
+          </div>
+        )}
+
+        {/* Read Original Button - Less prominent */}
+        {article.link && (
+          <div className="flex justify-center pt-8 border-t border-border">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleReadOriginal}
+              className="gap-2 text-muted-foreground"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Original Source
+            </Button>
+          </div>
+        )}
       </main>
     </div>
   );

@@ -2,6 +2,7 @@ export interface Article {
   id: string;
   title: string;
   summary: string;
+  content?: string;
   link: string;
   image?: string | null;
   source: string;
