@@ -81,11 +81,16 @@ const Index = () => {
     try {
       const excludeIds = Array.from(shownArticleIds[activeTab]);
       const newData = await fetchArticles(excludeIds, activeTab);
-      setArticles(prev => [...prev, ...newData]);
+      
+      // Double-check for duplicates before adding
+      const existingIds = new Set(articles.map(a => a.id));
+      const trulyNewArticles = newData.filter(article => !existingIds.has(article.id));
+      
+      setArticles(prev => [...prev, ...trulyNewArticles]);
       
       // Update shown IDs for current tab
       const newShownIds = { ...shownArticleIds };
-      newData.forEach(article => newShownIds[activeTab].add(article.id));
+      trulyNewArticles.forEach(article => newShownIds[activeTab].add(article.id));
       setShownArticleIds(newShownIds);
       saveShownIds(newShownIds);
     } catch (error) {
@@ -93,7 +98,7 @@ const Index = () => {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, shownArticleIds, activeTab]);
+  }, [isLoadingMore, shownArticleIds, activeTab, articles]);
 
   useEffect(() => {
     loadArticles(activeTab);
