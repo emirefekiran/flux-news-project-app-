@@ -7,27 +7,65 @@ import { SkeletonCard } from "@/components/SkeletonCard";
 import { SearchBar } from "@/components/SearchBar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+
+const STORAGE_KEY = "flux_shown_articles";
 
 const Index = () => {
   const navigate = useNavigate();
+  
+  // Load shown IDs from localStorage
+  const loadShownIds = (): { all: Set<string>, local: Set<string>, global: Set<string> } => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return {
+          all: new Set(parsed.all || []),
+          local: new Set(parsed.local || []),
+          global: new Set(parsed.global || [])
+        };
+      }
+    } catch (e) {
+      console.error("Error loading shown IDs:", e);
+    }
+    return { all: new Set(), local: new Set(), global: new Set() };
+  };
+
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
-  const [shownArticleIds, setShownArticleIds] = useState<Set<string>>(new Set());
+  const [shownArticleIds, setShownArticleIds] = useState(loadShownIds());
   const observerTarget = useRef<HTMLDivElement>(null);
 
-  const loadArticles = async () => {
-    setIsLoading(true);
-    setShownArticleIds(new Set()); // Reset shown IDs on refresh
+  // Save shown IDs to localStorage
+  const saveShownIds = (ids: { all: Set<string>, local: Set<string>, global: Set<string> }) => {
     try {
-      const data = await fetchArticles([]);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        all: Array.from(ids.all),
+        local: Array.from(ids.local),
+        global: Array.from(ids.global)
+      }));
+    } catch (e) {
+      console.error("Error saving shown IDs:", e);
+    }
+  };
+
+  const loadArticles = async (tab: "all" | "local" | "global") => {
+    setIsLoading(true);
+    try {
+      const excludeIds = Array.from(shownArticleIds[tab]);
+      const data = await fetchArticles(excludeIds, tab);
       setArticles(data);
-      setShownArticleIds(new Set(data.map(a => a.id)));
+      
+      // Update shown IDs for this tab
+      const newShownIds = { ...shownArticleIds };
+      data.forEach(article => newShownIds[tab].add(article.id));
+      setShownArticleIds(newShownIds);
+      saveShownIds(newShownIds);
     } catch (error) {
       toast.error("Failed to load articles. Please try again.");
       console.error("Error loading articles:", error);
@@ -41,20 +79,25 @@ const Index = () => {
     
     setIsLoadingMore(true);
     try {
-      const excludeIds = Array.from(shownArticleIds);
-      const newData = await fetchArticles(excludeIds);
+      const excludeIds = Array.from(shownArticleIds[activeTab]);
+      const newData = await fetchArticles(excludeIds, activeTab);
       setArticles(prev => [...prev, ...newData]);
-      setShownArticleIds(prev => new Set([...prev, ...newData.map(a => a.id)]));
+      
+      // Update shown IDs for current tab
+      const newShownIds = { ...shownArticleIds };
+      newData.forEach(article => newShownIds[activeTab].add(article.id));
+      setShownArticleIds(newShownIds);
+      saveShownIds(newShownIds);
     } catch (error) {
       console.error("Error loading more articles:", error);
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, shownArticleIds]);
+  }, [isLoadingMore, shownArticleIds, activeTab]);
 
   useEffect(() => {
-    loadArticles();
-  }, []);
+    loadArticles(activeTab);
+  }, [activeTab]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -81,12 +124,7 @@ const Index = () => {
   const filteredArticles = useMemo(() => {
     let filtered = articles;
 
-    // Filter by tab
-    if (activeTab !== "all") {
-      filtered = filtered.filter(article => article.category === activeTab);
-    }
-
-    // Filter by search
+    // Filter by search only (tab filtering is done in fetchArticles)
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
@@ -97,18 +135,10 @@ const Index = () => {
     }
 
     return filtered;
-  }, [articles, activeTab, searchQuery]);
+  }, [articles, searchQuery]);
 
   const handleArticleClick = (article: Article) => {
     navigate("/article", { state: { article } });
-  };
-
-  const handleRefresh = () => {
-    toast.promise(loadArticles(), {
-      loading: "Refreshing...",
-      success: "Articles updated",
-      error: "Failed to refresh",
-    });
   };
 
   return (
@@ -119,21 +149,11 @@ const Index = () => {
           <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
             Flux
           </h1>
-          <div className="flex items-center gap-2">
-            <SearchBar
-              onSearch={setSearchQuery}
-              isExpanded={isSearchExpanded}
-              onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleRefresh}
-              disabled={isLoading}
-            >
-              <RefreshCw className={`h-5 w-5 ${isLoading ? "animate-spin" : ""}`} />
-            </Button>
-          </div>
+          <SearchBar
+            onSearch={setSearchQuery}
+            isExpanded={isSearchExpanded}
+            onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
+          />
         </div>
       </header>
 
