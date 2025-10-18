@@ -1,60 +1,30 @@
 import { Article } from "@/types/article";
 
-// Get browser language
-const getBrowserLanguage = (): string => {
-  const lang = navigator.language || 'en';
-  // Get the language name from the locale code
-  const languageNames: Record<string, string> = {
-    'tr': 'Turkish',
-    'tr-TR': 'Turkish',
-    'en': 'English',
-    'en-US': 'English',
-    'en-GB': 'English',
-    'es': 'Spanish',
-    'fr': 'French',
-    'de': 'German',
-    'it': 'Italian',
-    'pt': 'Portuguese',
-    'ru': 'Russian',
-    'ja': 'Japanese',
-    'zh': 'Chinese',
-    'ar': 'Arabic'
-  };
-  
-  // Try exact match first, then try language code without region
-  const languageName = languageNames[lang] || languageNames[lang.split('-')[0]] || 'English';
-  return languageName;
-};
-
-// Translate content using the edge function
-const translateContent = async (content: string, targetLanguage: string): Promise<string> => {
-  try {
-    const response = await fetch(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translate-content`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ content, targetLanguage })
-      }
-    );
-
-    if (!response.ok) {
-      console.error('Translation failed:', response.status);
-      return content; // Return original content if translation fails
-    }
-
-    const data = await response.json();
-    return data.translatedContent || content;
-  } catch (error) {
-    console.error('Translation error:', error);
-    return content; // Return original content if translation fails
-  }
-};
-
 // Helper to generate detailed content for articles
-const generateContent = (summary: string, category: string): string => {
+const generateContent = (summary: string, category: string, language: 'en' | 'tr' = 'en'): string => {
+  const additionalParagraphsEn = [
+    `This development represents a significant milestone in the ${category} sector. Experts have been closely monitoring the situation, and early indicators suggest that this could have far-reaching implications for the industry as a whole.`,
+    `According to sources familiar with the matter, stakeholders have expressed cautious optimism about the potential outcomes. The announcement has already begun to generate substantial interest among professionals and enthusiasts alike.`,
+    `Industry analysts predict that this could mark the beginning of a new era. Historical precedents suggest that similar developments have led to transformative changes in how we approach related challenges and opportunities.`,
+    `Key figures in the field have weighed in on the implications, with many highlighting the innovative approaches being employed. The consensus appears to be that this represents a step forward, though challenges undoubtedly remain.`,
+    `Looking ahead, observers will be watching closely to see how events unfold. The coming weeks and months will be crucial in determining the long-term impact and whether early promises are fulfilled.`,
+    `Stakeholders across the spectrum have begun preparing for the potential ramifications. Organizations are already adjusting their strategies to account for these new developments.`,
+    `The broader context of this announcement cannot be overlooked. It comes at a time when the sector is experiencing unprecedented change and innovation across multiple fronts.`,
+    `Experts emphasize that while the immediate effects are noteworthy, the true significance may only become apparent over time. Historical analysis suggests that initial reactions often evolve as more information becomes available.`
+  ];
+  
+  const additionalParagraphsTr = [
+    `Bu gelişme ${category} sektöründe önemli bir dönüm noktasını temsil ediyor. Uzmanlar durumu yakından takip ediyor ve ilk göstergeler bunun sektör genelinde geniş kapsamlı etkileri olabileceğini gösteriyor.`,
+    `Konuya yakın kaynaklar, paydaşların potansiyel sonuçlar konusunda temkinli iyimserlik ifade ettiğini belirtiyor. Duyuru, profesyoneller ve meraklılar arasında önemli ilgi uyandırmaya başladı.`,
+    `Sektör analistleri bunun yeni bir dönemin başlangıcı olabileceğini öngörüyor. Tarihsel örnekler, benzer gelişmelerin ilgili zorluklar ve fırsatlara nasıl yaklaştığımızda dönüştürücü değişikliklere yol açtığını gösteriyor.`,
+    `Alandaki önemli isimler, birçoğu kullanılan yenilikçi yaklaşımları vurgulayarak, etkileri üzerine görüşlerini paylaştı. Genel kanı bunun bir ilerleme olduğu yönünde, ancak zorlukların devam ettiği de bir gerçek.`,
+    `İleriye bakıldığında, gözlemciler olayların nasıl gelişeceğini yakından izleyecek. Önümüzdeki haftalar ve aylar, uzun vadeli etkiyi ve erken vaatlerin yerine getirilip getirilmeyeceğini belirlemede kritik olacak.`,
+    `Paydaşlar potansiyel sonuçlara hazırlanmaya başladı. Kuruluşlar bu yeni gelişmeleri hesaba katmak için stratejilerini şimdiden ayarlıyor.`,
+    `Bu duyurunun daha geniş bağlamı göz ardı edilemez. Sektörün birçok alanda eşi benzeri görülmemiş değişim ve yenilik yaşadığı bir dönemde gerçekleşiyor.`,
+    `Uzmanlar, acil etkilerin dikkate değer olsa da, gerçek önemin ancak zamanla ortaya çıkabileceğini vurguluyor. Tarihsel analiz, ilk tepkilerin daha fazla bilgi edindikçe değiştiğini gösteriyor.`
+  ];
+
+  const paragraphs = language === 'tr' ? additionalParagraphsTr : additionalParagraphsEn;
   const additionalParagraphs = [
     `This development represents a significant milestone in the ${category} sector. Experts have been closely monitoring the situation, and early indicators suggest that this could have far-reaching implications for the industry as a whole.`,
     `According to sources familiar with the matter, stakeholders have expressed cautious optimism about the potential outcomes. The announcement has already begun to generate substantial interest among professionals and enthusiasts alike.`,
@@ -68,7 +38,7 @@ const generateContent = (summary: string, category: string): string => {
   
   // Select 3-5 random paragraphs to create varied content
   const numParagraphs = Math.floor(Math.random() * 3) + 3;
-  const selectedParagraphs = [...additionalParagraphs]
+  const selectedParagraphs = [...paragraphs]
     .sort(() => Math.random() - 0.5)
     .slice(0, numParagraphs);
   
@@ -480,7 +450,7 @@ const newsPool: Article[] = [
     id: "l2",
     title: "Türk Teknoloji Şirketi Avrupa'ya Açılıyor",
     summary: "Yerli yazılım şirketi, geliştirdiği yapay zeka çözümleriyle Avrupa pazarına girmeye hazırlanıyor. İlk ofis Berlin'de açılacak.",
-    content: generateContent("Türk teknoloji şirketi Avrupa'ya açılıyor", "teknoloji"),
+    content: generateContent("Türk teknoloji şirketi Avrupa'ya açılıyor", "teknoloji", "tr"),
     link: "https://example.com/tech-eu",
     image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=400&fit=crop",
     source: "TRT Haber",
@@ -491,7 +461,7 @@ const newsPool: Article[] = [
     id: "l3",
     title: "Ege'de Yenilenebilir Enerji Yatırımı",
     summary: "Bölgenin en büyük güneş enerjisi santrali inşaatına başlandı. Proje tamamlandığında 100 bin eve elektrik sağlayabilecek.",
-    content: generateContent("Ege'de büyük güneş enerjisi santrali", "enerji"),
+    content: generateContent("Ege'de büyük güneş enerjisi santrali", "enerji", "tr"),
     link: "https://example.com/solar",
     image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&h=400&fit=crop",
     source: "Anadolu Ajansı",
@@ -502,7 +472,7 @@ const newsPool: Article[] = [
     id: "l4",
     title: "Antalya Turizm Sezonunu Rekorla Kapattı",
     summary: "Yaz sezonunda 15 milyon turisti ağırlayan Antalya, tüm zamanların rekorunu kırdı. Gelecek sezon için rezervasyonlar şimdiden başladı.",
-    content: generateContent("Antalya turizm rekoru kırdı", "turizm"),
+    content: generateContent("Antalya turizm rekoru kırdı", "turizm", "tr"),
     link: "https://example.com/tourism",
     image: "https://images.unsplash.com/photo-1527838832700-5059252407fa?w=800&h=400&fit=crop",
     source: "Hürriyet",
@@ -513,7 +483,7 @@ const newsPool: Article[] = [
     id: "l5",
     title: "Ankara'da Bilim Merkezi Açıldı",
     summary: "Çocuklar ve gençler için tasarlanan interaktif bilim merkezi, modern laboratuvarları ve planetaryumuyla hizmete başladı.",
-    content: generateContent("Ankara'da yeni bilim merkezi", "eğitim"),
+    content: generateContent("Ankara'da yeni bilim merkezi", "eğitim", "tr"),
     link: "https://example.com/science-center",
     image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&h=400&fit=crop",
     source: "Sabah",
@@ -524,7 +494,7 @@ const newsPool: Article[] = [
     id: "l6",
     title: "İzmir'de Deprem Erken Uyarı Sistemi",
     summary: "Şehir genelinde kurulan yeni sensör ağı sayesinde deprem anında 30 saniye önceden uyarı yapılabilecek.",
-    content: generateContent("İzmir deprem erken uyarı sistemi", "teknoloji"),
+    content: generateContent("İzmir deprem erken uyarı sistemi", "teknoloji", "tr"),
     link: "https://example.com/earthquake",
     image: "https://images.unsplash.com/photo-1464207687429-7505649dae38?w=800&h=400&fit=crop",
     source: "Milliyet",
@@ -535,7 +505,7 @@ const newsPool: Article[] = [
     id: "l7",
     title: "Türk Sporcular Avrupa Şampiyonasında",
     summary: "Milli atletlerimiz, Avrupa Atletizm Şampiyonası'nda 3 madalya kazanarak tarihi başarıya imza attı.",
-    content: generateContent("Türk atletler Avrupa'da başarı", "spor"),
+    content: generateContent("Türk atletler Avrupa'da başarı", "spor", "tr"),
     link: "https://example.com/athletics",
     image: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&h=400&fit=crop",
     source: "Fanatik",
@@ -546,7 +516,7 @@ const newsPool: Article[] = [
     id: "l8",
     title: "Karadeniz'de Doğal Gaz Keşfi",
     summary: "Yeni yapılan sondaj çalışmaları sonucunda önemli miktarda doğal gaz rezervi tespit edildi. Üretim 2026'da başlayacak.",
-    content: generateContent("Karadeniz'de doğal gaz bulundu", "enerji"),
+    content: generateContent("Karadeniz'de doğal gaz bulundu", "enerji", "tr"),
     link: "https://example.com/gas",
     image: "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=800&h=400&fit=crop",
     source: "Sözcü",
@@ -831,32 +801,7 @@ export const fetchArticles = async (
   const count = Math.floor(Math.random() * 11) + 20; // Random between 20-30
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // If category is local, translate the content to browser language
-  if (category === "local") {
-    const browserLanguage = getBrowserLanguage();
-    
-    // Only translate if language is not English
-    if (browserLanguage !== 'English') {
-      const translatedArticles = await Promise.all(
-        selected.map(async (article) => {
-          const translatedSummary = await translateContent(article.summary, browserLanguage);
-          const translatedContent = article.content 
-            ? await translateContent(article.content, browserLanguage)
-            : undefined;
-          
-          return {
-            ...article,
-            summary: translatedSummary,
-            content: translatedContent
-          };
-        })
-      );
-      
-      return translatedArticles;
-    }
-  }
-  
-  // Articles already have fresh timestamps, just return them
+  // Articles already have fresh timestamps and content in their original language
   return selected;
 };
 
