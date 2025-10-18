@@ -1,0 +1,4 @@
+project_id = "ciscqleuwvvbqpogasoy"
+
+[functions.translate-content]
+verify_jwt = false

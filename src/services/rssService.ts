@@ -1,5 +1,58 @@
 import { Article } from "@/types/article";
 
+// Get browser language
+const getBrowserLanguage = (): string => {
+  const lang = navigator.language || 'en';
+  // Get the language name from the locale code
+  const languageNames: Record<string, string> = {
+    'tr': 'Turkish',
+    'tr-TR': 'Turkish',
+    'en': 'English',
+    'en-US': 'English',
+    'en-GB': 'English',
+    'es': 'Spanish',
+    'fr': 'French',
+    'de': 'German',
+    'it': 'Italian',
+    'pt': 'Portuguese',
+    'ru': 'Russian',
+    'ja': 'Japanese',
+    'zh': 'Chinese',
+    'ar': 'Arabic'
+  };
+  
+  // Try exact match first, then try language code without region
+  const languageName = languageNames[lang] || languageNames[lang.split('-')[0]] || 'English';
+  return languageName;
+};
+
+// Translate content using the edge function
+const translateContent = async (content: string, targetLanguage: string): Promise<string> => {
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translate-content`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content, targetLanguage })
+      }
+    );
+
+    if (!response.ok) {
+      console.error('Translation failed:', response.status);
+      return content; // Return original content if translation fails
+    }
+
+    const data = await response.json();
+    return data.translatedContent || content;
+  } catch (error) {
+    console.error('Translation error:', error);
+    return content; // Return original content if translation fails
+  }
+};
+
 // Helper to generate detailed content for articles
 const generateContent = (summary: string, category: string): string => {
   const additionalParagraphs = [
@@ -777,6 +830,31 @@ export const fetchArticles = async (
   const shuffled = shuffleArray(poolToUse);
   const count = Math.floor(Math.random() * 11) + 20; // Random between 20-30
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
+  
+  // If category is local, translate the content to browser language
+  if (category === "local") {
+    const browserLanguage = getBrowserLanguage();
+    
+    // Only translate if language is not English
+    if (browserLanguage !== 'English') {
+      const translatedArticles = await Promise.all(
+        selected.map(async (article) => {
+          const translatedSummary = await translateContent(article.summary, browserLanguage);
+          const translatedContent = article.content 
+            ? await translateContent(article.content, browserLanguage)
+            : undefined;
+          
+          return {
+            ...article,
+            summary: translatedSummary,
+            content: translatedContent
+          };
+        })
+      );
+      
+      return translatedArticles;
+    }
+  }
   
   // Articles already have fresh timestamps, just return them
   return selected;
