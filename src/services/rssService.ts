@@ -39,7 +39,7 @@ const translateText = async (text: string, targetLang: 'tr' | 'en'): Promise<str
 
   try {
     const { data, error } = await supabase.functions.invoke('translate-summary', {
-      body: { text, targetLang }
+      body: { text, targetLang, action: 'translate' }
     });
 
     if (error) {
@@ -52,6 +52,33 @@ const translateText = async (text: string, targetLang: 'tr' | 'en'): Promise<str
     return translated;
   } catch (error) {
     console.error('Translation failed:', error);
+    return text;
+  }
+};
+
+// Summarize text in target language
+const summarizeText = async (text: string, targetLang: 'tr' | 'en'): Promise<string> => {
+  const cacheKey = `summary_${text}_${targetLang}`;
+  
+  if (translationCache.has(cacheKey)) {
+    return translationCache.get(cacheKey)!;
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke('translate-summary', {
+      body: { text, targetLang, action: 'summarize' }
+    });
+
+    if (error) {
+      console.error('Summarization error:', error);
+      return text;
+    }
+
+    const summarized = data.translatedText || text;
+    translationCache.set(cacheKey, summarized);
+    return summarized;
+  } catch (error) {
+    console.error('Summarization failed:', error);
     return text;
   }
 };
@@ -859,13 +886,19 @@ export const fetchArticles = async (
   const count = Math.floor(Math.random() * 11) + 20; // Random between 20-30
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // Translate summaries to browser language with rate limiting
-  const translatedArticles: Article[] = [];
+  // Translate summaries and create short summaries with rate limiting
+  const processedArticles: Article[] = [];
   
   for (let i = 0; i < selected.length; i++) {
     const article = selected[i];
     const translatedSummary = await translateText(article.summary, browserLang);
-    translatedArticles.push({ ...article, summary: translatedSummary });
+    const shortSummary = await summarizeText(translatedSummary, browserLang);
+    
+    processedArticles.push({ 
+      ...article, 
+      summary: translatedSummary,
+      shortSummary 
+    });
     
     // Add delay every 5 articles to avoid rate limits
     if ((i + 1) % 5 === 0 && i < selected.length - 1) {
@@ -873,7 +906,7 @@ export const fetchArticles = async (
     }
   }
   
-  return translatedArticles;
+  return processedArticles;
 };
 
 export const getRelativeTime = (date: Date): string => {

@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { text, targetLang = 'tr' } = await req.json();
+    const { text, targetLang = 'tr', action = 'translate' } = await req.json();
     
     if (!text) {
       return new Response(
@@ -30,13 +30,22 @@ serve(async (req) => {
       );
     }
 
-    const systemPrompt = targetLang === 'tr' 
-      ? 'Sen bir çeviri asistanısın. Verilen metni doğal ve akıcı Türkçeye çevir. Sadece çeviriyi döndür, başka açıklama ekleme.'
-      : 'You are a translation assistant. Translate the given text to natural and fluent English. Return only the translation, no other explanation.';
-    
-    const userPrompt = targetLang === 'tr'
-      ? `Şu metni Türkçeye çevir: ${text}`
-      : `Translate this text to English: ${text}`;
+    let systemPrompt = '';
+    let userPrompt = '';
+
+    if (action === 'summarize') {
+      systemPrompt = targetLang === 'tr'
+        ? 'Sen profesyonel bir haber özeti yazarısın. Verilen metni kısa, öz ve anlaşılır bir şekilde özetle. Maksimum 2 cümle kullan. Sadece özeti döndür, başka bir şey yazma.'
+        : 'You are a professional news summarizer. Summarize the given text in a short, concise and clear way. Use maximum 2 sentences. Only return the summary, nothing else.';
+      userPrompt = text;
+    } else {
+      systemPrompt = targetLang === 'tr' 
+        ? 'Sen bir çeviri asistanısın. Verilen metni doğal ve akıcı Türkçeye çevir. Sadece çeviriyi döndür, başka açıklama ekleme.'
+        : 'You are a translation assistant. Translate the given text to natural and fluent English. Return only the translation, no other explanation.';
+      userPrompt = targetLang === 'tr'
+        ? `Şu metni Türkçeye çevir: ${text}`
+        : `Translate this text to English: ${text}`;
+    }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',

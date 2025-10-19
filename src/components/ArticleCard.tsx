@@ -67,6 +67,15 @@ export const ArticleCard = ({ article, onClick }: ArticleCardProps) => {
           {article.summary}
         </p>
 
+        {/* Short Summary */}
+        {article.shortSummary && (
+          <div className="p-2 bg-muted/50 rounded-md border border-border/50">
+            <p className="text-xs text-muted-foreground/90 italic leading-relaxed">
+              💡 {article.shortSummary}
+            </p>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
           <span className="font-medium">{article.source}</span>
