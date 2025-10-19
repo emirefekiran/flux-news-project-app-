@@ -1,7 +1,8 @@
 import { Article } from "@/types/article";
 import { getRelativeTime } from "@/services/rssService";
 import { Card } from "@/components/ui/card";
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, Heart } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface ArticleCardProps {
   article: Article;
@@ -9,6 +10,30 @@ interface ArticleCardProps {
 }
 
 export const ArticleCard = ({ article, onClick }: ArticleCardProps) => {
+  const [isLiked, setIsLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+
+  useEffect(() => {
+    const likes = JSON.parse(localStorage.getItem('article_likes') || '{}');
+    if (likes[article.id]) {
+      setIsLiked(likes[article.id].liked);
+      setLikeCount(likes[article.id].count || 0);
+    }
+  }, [article.id]);
+
+  const handleLike = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const likes = JSON.parse(localStorage.getItem('article_likes') || '{}');
+    const newLiked = !isLiked;
+    const newCount = newLiked ? likeCount + 1 : Math.max(0, likeCount - 1);
+    
+    likes[article.id] = { liked: newLiked, count: newCount };
+    localStorage.setItem('article_likes', JSON.stringify(likes));
+    
+    setIsLiked(newLiked);
+    setLikeCount(newCount);
+  };
+
   return (
     <Card 
       className="overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg card-shadow animate-fade-in"
@@ -45,7 +70,19 @@ export const ArticleCard = ({ article, onClick }: ArticleCardProps) => {
         {/* Footer */}
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
           <span className="font-medium">{article.source}</span>
-          <span>{getRelativeTime(article.publishedAt)}</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleLike}
+              className="flex items-center gap-1 transition-colors hover:text-primary"
+              aria-label={isLiked ? "Unlike" : "Like"}
+            >
+              <Heart 
+                className={`w-4 h-4 transition-all ${isLiked ? 'fill-primary text-primary' : ''}`}
+              />
+              {likeCount > 0 && <span>{likeCount}</span>}
+            </button>
+            <span>{getRelativeTime(article.publishedAt)}</span>
+          </div>
         </div>
       </div>
     </Card>
