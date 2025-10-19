@@ -1,4 +1,31 @@
 import { Article } from "@/types/article";
+import { supabase } from "@/integrations/supabase/client";
+
+// Helper to detect if text is in English (simple check)
+const isEnglish = (text: string): boolean => {
+  // Check for common English words and patterns
+  const englishIndicators = /\b(the|is|and|to|of|in|for|with|on|at|by|from)\b/i;
+  return englishIndicators.test(text);
+};
+
+// Helper to translate text to Turkish
+const translateToTurkish = async (text: string): Promise<string> => {
+  try {
+    const { data, error } = await supabase.functions.invoke('translate-summary', {
+      body: { text }
+    });
+
+    if (error) {
+      console.error('Translation error:', error);
+      return text; // Return original text if translation fails
+    }
+
+    return data.translatedText || text;
+  } catch (error) {
+    console.error('Translation failed:', error);
+    return text; // Return original text if translation fails
+  }
+};
 
 // Helper to generate detailed content for articles
 const generateContent = (summary: string, category: string, language: 'en' | 'tr' = 'en'): string => {
@@ -801,8 +828,18 @@ export const fetchArticles = async (
   const count = Math.floor(Math.random() * 11) + 20; // Random between 20-30
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // Articles already have fresh timestamps and content in their original language
-  return selected;
+  // Translate English summaries to Turkish for local news
+  const translatedArticles = await Promise.all(
+    selected.map(async (article) => {
+      if (article.category === "local" && isEnglish(article.summary)) {
+        const translatedSummary = await translateToTurkish(article.summary);
+        return { ...article, summary: translatedSummary };
+      }
+      return article;
+    })
+  );
+  
+  return translatedArticles;
 };
 
 export const getRelativeTime = (date: Date): string => {
