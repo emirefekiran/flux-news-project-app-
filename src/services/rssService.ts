@@ -1,29 +1,58 @@
 import { Article } from "@/types/article";
 import { supabase } from "@/integrations/supabase/client";
 
-// Helper to detect if text is in English (simple check)
+// Get browser language
+const getBrowserLanguage = (): string => {
+  const lang = navigator.language.toLowerCase();
+  if (lang.startsWith('tr')) return 'tr';
+  return 'en';
+};
+
+// Cache for translations
+const translationCache = new Map<string, string>();
+
+// Helper to detect if text is in English
 const isEnglish = (text: string): boolean => {
-  // Check for common English words and patterns
-  const englishIndicators = /\b(the|is|and|to|of|in|for|with|on|at|by|from)\b/i;
+  const englishIndicators = /\b(the|is|and|to|of|in|for|with|on|at|by|from|that|this|will|can|has|have)\b/i;
+  const turkishChars = /[şğüöçıİ]/;
+  
+  // If has Turkish characters, it's Turkish
+  if (turkishChars.test(text)) return false;
+  
+  // Check for English indicators
   return englishIndicators.test(text);
 };
 
-// Helper to translate text to Turkish
-const translateToTurkish = async (text: string): Promise<string> => {
+// Translate text based on target language
+const translateText = async (text: string, targetLang: 'tr' | 'en'): Promise<string> => {
+  // Check if already in target language
+  const textIsEnglish = isEnglish(text);
+  if ((targetLang === 'en' && textIsEnglish) || (targetLang === 'tr' && !textIsEnglish)) {
+    return text;
+  }
+
+  // Check cache
+  const cacheKey = `${text}_${targetLang}`;
+  if (translationCache.has(cacheKey)) {
+    return translationCache.get(cacheKey)!;
+  }
+
   try {
     const { data, error } = await supabase.functions.invoke('translate-summary', {
-      body: { text }
+      body: { text, targetLang }
     });
 
     if (error) {
       console.error('Translation error:', error);
-      return text; // Return original text if translation fails
+      return text;
     }
 
-    return data.translatedText || text;
+    const translated = data.translatedText || text;
+    translationCache.set(cacheKey, translated);
+    return translated;
   } catch (error) {
     console.error('Translation failed:', error);
-    return text; // Return original text if translation fails
+    return text;
   }
 };
 
@@ -811,6 +840,8 @@ export const fetchArticles = async (
   // Simulate network delay
   await new Promise(resolve => setTimeout(resolve, 800));
   
+  const browserLang = getBrowserLanguage() as 'tr' | 'en';
+  
   // First filter by category
   let categoryPool = newsPool;
   if (category !== "all") {
@@ -828,16 +859,19 @@ export const fetchArticles = async (
   const count = Math.floor(Math.random() * 11) + 20; // Random between 20-30
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // Translate English summaries to Turkish for local news
-  const translatedArticles = await Promise.all(
-    selected.map(async (article) => {
-      if (article.category === "local" && isEnglish(article.summary)) {
-        const translatedSummary = await translateToTurkish(article.summary);
-        return { ...article, summary: translatedSummary };
-      }
-      return article;
-    })
-  );
+  // Translate summaries to browser language with rate limiting
+  const translatedArticles: Article[] = [];
+  
+  for (let i = 0; i < selected.length; i++) {
+    const article = selected[i];
+    const translatedSummary = await translateText(article.summary, browserLang);
+    translatedArticles.push({ ...article, summary: translatedSummary });
+    
+    // Add delay every 5 articles to avoid rate limits
+    if ((i + 1) % 5 === 0 && i < selected.length - 1) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
   
   return translatedArticles;
 };

@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { text } = await req.json();
+    const { text, targetLang = 'tr' } = await req.json();
     
     if (!text) {
       return new Response(
@@ -30,6 +30,14 @@ serve(async (req) => {
       );
     }
 
+    const systemPrompt = targetLang === 'tr' 
+      ? 'Sen bir çeviri asistanısın. Verilen metni doğal ve akıcı Türkçeye çevir. Sadece çeviriyi döndür, başka açıklama ekleme.'
+      : 'You are a translation assistant. Translate the given text to natural and fluent English. Return only the translation, no other explanation.';
+    
+    const userPrompt = targetLang === 'tr'
+      ? `Şu metni Türkçeye çevir: ${text}`
+      : `Translate this text to English: ${text}`;
+
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -41,11 +49,11 @@ serve(async (req) => {
         messages: [
           {
             role: 'system',
-            content: 'Sen bir çeviri asistanısın. Verilen İngilizce metni doğal ve akıcı Türkçeye çevir. Sadece çeviriyi döndür, başka açıklama ekleme.'
+            content: systemPrompt
           },
           {
             role: 'user',
-            content: `Şu metni Türkçeye çevir: ${text}`
+            content: userPrompt
           }
         ],
       }),
