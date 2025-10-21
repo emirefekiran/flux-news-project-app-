@@ -94,4 +94,19 @@ All colors MUST be HSL.
   .elevated-shadow {
     box-shadow: var(--shadow-elevated);
   }
+
+  @keyframes scale-in {
+    0% {
+      transform: scale(0.5);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .animate-scale-in {
+    animation: scale-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }

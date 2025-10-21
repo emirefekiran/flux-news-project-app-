@@ -864,8 +864,8 @@ export const fetchArticles = async (
   excludeIds: string[] = [], 
   category: "all" | "local" | "global" = "all"
 ): Promise<Article[]> => {
-  // Simulate network delay
-  await new Promise(resolve => setTimeout(resolve, 800));
+  // Simulate network delay (reduced from 800ms to 300ms)
+  await new Promise(resolve => setTimeout(resolve, 300));
   
   const browserLang = getBrowserLanguage() as 'tr' | 'en';
   
@@ -881,28 +881,46 @@ export const fetchArticles = async (
   // If we've shown all articles in this category, reset and use all from category
   const poolToUse = availableArticles.length > 0 ? availableArticles : categoryPool;
   
-  // Shuffle and select random articles (20-30 articles per fetch for better infinite scroll)
+  // Shuffle and select random articles (8-12 articles per fetch)
   const shuffled = shuffleArray(poolToUse);
-  const count = Math.floor(Math.random() * 11) + 20; // Random between 20-30
+  const count = Math.floor(Math.random() * 5) + 8; // Random between 8-12
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // Translate summaries and create short summaries with rate limiting
+  // Process all articles in parallel batches of 5 to avoid rate limiting
+  const batchSize = 5;
   const processedArticles: Article[] = [];
   
-  for (let i = 0; i < selected.length; i++) {
-    const article = selected[i];
-    const translatedSummary = await translateText(article.summary, browserLang);
-    const shortSummary = await summarizeText(translatedSummary, browserLang);
+  for (let i = 0; i < selected.length; i += batchSize) {
+    const batch = selected.slice(i, i + batchSize);
     
-    processedArticles.push({ 
-      ...article, 
-      summary: translatedSummary,
-      shortSummary 
-    });
+    const batchResults = await Promise.all(
+      batch.map(async (article) => {
+        try {
+          const [translatedSummary, shortSummary] = await Promise.all([
+            translateText(article.summary, browserLang),
+            summarizeText(article.summary, browserLang)
+          ]);
+          
+          return { 
+            ...article, 
+            summary: translatedSummary,
+            shortSummary 
+          };
+        } catch (error) {
+          console.error(`Error processing article ${article.id}:`, error);
+          return { 
+            ...article, 
+            shortSummary: article.summary.slice(0, 100) + '...'
+          };
+        }
+      })
+    );
     
-    // Add delay every 5 articles to avoid rate limits
-    if ((i + 1) % 5 === 0 && i < selected.length - 1) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+    processedArticles.push(...batchResults);
+    
+    // Small delay between batches
+    if (i + batchSize < selected.length) {
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
   }
   
