@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import fluxLogo from "@/assets/flux-logo.png";
 
 export const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
   const [isVisible, setIsVisible] = useState(true);
@@ -19,13 +18,8 @@ export const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div className="text-center flex flex-col items-center">
-        <img 
-          src={fluxLogo} 
-          alt="Flux Logo" 
-          className="w-32 h-32 mb-6 animate-scale-in drop-shadow-2xl"
-        />
-        <h1 className="text-6xl font-bold text-white mb-4 animate-scale-in" style={{ animationDelay: "0.2s" }}>
+      <div className="text-center">
+        <h1 className="text-7xl font-bold text-white mb-4 animate-scale-in">
           Flux
         </h1>
         <div className="flex items-center justify-center gap-2">
