@@ -8,6 +8,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import fluxLogo from "@/assets/flux-logo.png";
 
 const STORAGE_KEY = "flux_shown_articles";
 
@@ -151,9 +152,12 @@ const Index = () => {
       {/* Header */}
       <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
         <div className="container max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-            Flux
-          </h1>
+          <div className="flex items-center gap-2">
+            <img src={fluxLogo} alt="Flux Logo" className="w-8 h-8" />
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              Flux
+            </h1>
+          </div>
           <SearchBar
             onSearch={setSearchQuery}
             isExpanded={isSearchExpanded}
