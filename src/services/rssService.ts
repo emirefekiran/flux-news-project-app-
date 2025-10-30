@@ -23,6 +23,32 @@ const isEnglish = (text: string): boolean => {
   return englishIndicators.test(text);
 };
 
+// Helper function for retry with exponential backoff
+const retryWithBackoff = async <T>(
+  fn: () => Promise<T>,
+  maxRetries = 3,
+  initialDelay = 1000
+): Promise<T | null> => {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      if (error?.message?.includes('429') || error?.message?.includes('rate limit')) {
+        if (i === maxRetries - 1) {
+          console.warn('Max retries reached for rate limit');
+          return null;
+        }
+        const delay = initialDelay * Math.pow(2, i);
+        console.log(`Rate limited, retrying in ${delay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      } else {
+        throw error;
+      }
+    }
+  }
+  return null;
+};
+
 // Translate text based on target language
 const translateText = async (text: string, targetLang: 'tr' | 'en'): Promise<string> => {
   // Check if already in target language
@@ -38,16 +64,21 @@ const translateText = async (text: string, targetLang: 'tr' | 'en'): Promise<str
   }
 
   try {
-    const { data, error } = await supabase.functions.invoke('translate-summary', {
-      body: { text, targetLang, action: 'translate' }
+    const result = await retryWithBackoff(async () => {
+      const { data, error } = await supabase.functions.invoke('translate-summary', {
+        body: { text, targetLang, action: 'translate' }
+      });
+
+      if (error) throw error;
+      return data;
     });
 
-    if (error) {
-      console.error('Translation error:', error);
+    if (!result) {
+      console.warn('Translation failed after retries, using original text');
       return text;
     }
 
-    const translated = data.translatedText || text;
+    const translated = result.translatedText || text;
     translationCache.set(cacheKey, translated);
     return translated;
   } catch (error) {
@@ -65,21 +96,26 @@ const summarizeText = async (text: string, targetLang: 'tr' | 'en'): Promise<str
   }
 
   try {
-    const { data, error } = await supabase.functions.invoke('translate-summary', {
-      body: { text, targetLang, action: 'summarize' }
+    const result = await retryWithBackoff(async () => {
+      const { data, error } = await supabase.functions.invoke('translate-summary', {
+        body: { text, targetLang, action: 'summarize' }
+      });
+
+      if (error) throw error;
+      return data;
     });
 
-    if (error) {
-      console.error('Summarization error:', error);
-      return text;
+    if (!result) {
+      console.warn('Summarization failed after retries, using original text');
+      return text.slice(0, 150) + '...';
     }
 
-    const summarized = data.translatedText || text;
+    const summarized = result.translatedText || text;
     translationCache.set(cacheKey, summarized);
     return summarized;
   } catch (error) {
     console.error('Summarization failed:', error);
-    return text;
+    return text.slice(0, 150) + '...';
   }
 };
 
@@ -886,8 +922,8 @@ export const fetchArticles = async (
   const count = Math.floor(Math.random() * 5) + 8; // Random between 8-12
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // Process all articles in parallel batches of 5 to avoid rate limiting
-  const batchSize = 5;
+  // Process articles in smaller batches to avoid rate limiting (2 articles = 4 API calls max)
+  const batchSize = 2;
   const processedArticles: Article[] = [];
   
   for (let i = 0; i < selected.length; i += batchSize) {
@@ -918,9 +954,9 @@ export const fetchArticles = async (
     
     processedArticles.push(...batchResults);
     
-    // Small delay between batches
+    // Longer delay between batches to respect rate limits
     if (i + batchSize < selected.length) {
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 1200));
     }
   }
   
