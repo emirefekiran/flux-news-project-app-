@@ -23,11 +23,11 @@ const isEnglish = (text: string): boolean => {
   return englishIndicators.test(text);
 };
 
-// Helper function for retry with exponential backoff
+// Helper function for retry with exponential backoff (reduced retries to not compound rate limiting)
 const retryWithBackoff = async <T>(
   fn: () => Promise<T>,
-  maxRetries = 3,
-  initialDelay = 1000
+  maxRetries = 2,
+  initialDelay = 2000
 ): Promise<T | null> => {
   for (let i = 0; i < maxRetries; i++) {
     try {
@@ -917,46 +917,40 @@ export const fetchArticles = async (
   // If we've shown all articles in this category, reset and use all from category
   const poolToUse = availableArticles.length > 0 ? availableArticles : categoryPool;
   
-  // Shuffle and select random articles (8-12 articles per fetch)
+  // Shuffle and select fewer random articles (4-6 articles per fetch to reduce API calls)
   const shuffled = shuffleArray(poolToUse);
-  const count = Math.floor(Math.random() * 5) + 8; // Random between 8-12
+  const count = Math.floor(Math.random() * 3) + 4; // Random between 4-6
   const selected = shuffled.slice(0, Math.min(count, poolToUse.length));
   
-  // Process articles in smaller batches to avoid rate limiting (2 articles = 4 API calls max)
-  const batchSize = 2;
+  // Process articles one at a time to avoid rate limiting
   const processedArticles: Article[] = [];
   
-  for (let i = 0; i < selected.length; i += batchSize) {
-    const batch = selected.slice(i, i + batchSize);
+  for (let i = 0; i < selected.length; i++) {
+    const article = selected[i];
     
-    const batchResults = await Promise.all(
-      batch.map(async (article) => {
-        try {
-          const [translatedSummary, shortSummary] = await Promise.all([
-            translateText(article.summary, browserLang),
-            summarizeText(article.summary, browserLang)
-          ]);
-          
-          return { 
-            ...article, 
-            summary: translatedSummary,
-            shortSummary 
-          };
-        } catch (error) {
-          console.error(`Error processing article ${article.id}:`, error);
-          return { 
-            ...article, 
-            shortSummary: article.summary.slice(0, 100) + '...'
-          };
-        }
-      })
-    );
+    try {
+      // Process translation and summary sequentially, not in parallel
+      const translatedSummary = await translateText(article.summary, browserLang);
+      // Add delay between API calls
+      await new Promise(resolve => setTimeout(resolve, 800));
+      const shortSummary = await summarizeText(article.summary, browserLang);
+      
+      processedArticles.push({ 
+        ...article, 
+        summary: translatedSummary,
+        shortSummary 
+      });
+    } catch (error) {
+      console.error(`Error processing article ${article.id}:`, error);
+      processedArticles.push({ 
+        ...article, 
+        shortSummary: article.summary.slice(0, 100) + '...'
+      });
+    }
     
-    processedArticles.push(...batchResults);
-    
-    // Longer delay between batches to respect rate limits
-    if (i + batchSize < selected.length) {
-      await new Promise(resolve => setTimeout(resolve, 1200));
+    // Delay between articles to respect rate limits
+    if (i < selected.length - 1) {
+      await new Promise(resolve => setTimeout(resolve, 800));
     }
   }
   
