@@ -25,6 +25,19 @@ const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes
 // RSS to JSON proxy service
 const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
 
+// Generate stable ID from article link
+const generateArticleId = (link: string, source: string): string => {
+  // Use link as unique identifier, or fallback to source + timestamp
+  if (link && link !== '#') {
+    // Create a simple hash from the link
+    const hash = link.split('').reduce((acc, char) => {
+      return ((acc << 5) - acc) + char.charCodeAt(0);
+    }, 0);
+    return `${source.replace(/\s/g, '-')}-${Math.abs(hash)}`;
+  }
+  return `${source.replace(/\s/g, '-')}-${Date.now()}-${Math.random()}`;
+};
+
 // Parse RSS feed and convert to Article format
 const parseFeed = async (feedUrl: string, source: string, category: 'global' | 'local'): Promise<Article[]> => {
   try {
@@ -42,16 +55,17 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
       return [];
     }
 
-    return data.items.slice(0, 15).map((item: any, index: number) => {
+    return data.items.slice(0, 15).map((item: any) => {
       // Clean HTML tags from description
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
+      const articleLink = item.link || item.guid || '#';
       
       return {
-        id: `${source.replace(/\s/g, '-')}-${Date.now()}-${index}`,
+        id: generateArticleId(articleLink, source),
         title: item.title || 'Başlık Yok',
         summary: cleanDescription.slice(0, 300) || item.title,
         content: item.content?.replace(/<[^>]*>/g, '') || cleanDescription,
-        link: item.link || item.guid || '#',
+        link: articleLink,
         image: item.thumbnail || item.enclosure?.link || null,
         source: source,
         publishedAt: new Date(item.pubDate || Date.now()),
@@ -71,7 +85,7 @@ const fetchCategoryFeeds = async (category: 'global' | 'local'): Promise<Article
   const cached = articleCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
     console.log(`Using cached data for ${category} (${cached.articles.length} articles)`);
-    return cached.articles;
+    return [...cached.articles]; // Return copy to prevent mutations
   }
 
   console.log(`Fetching fresh data for ${category}...`);
@@ -106,8 +120,7 @@ const fetchCategoryFeeds = async (category: 'global' | 'local'): Promise<Article
 
 // Main function to get articles
 export const getArticles = async (
-  category: 'all' | 'local' | 'global' = 'all', 
-  excludeIds: string[] = []
+  category: 'all' | 'local' | 'global' = 'all'
 ): Promise<Article[]> => {
   try {
     let articles: Article[] = [];
@@ -124,14 +137,11 @@ export const getArticles = async (
     } else if (category === 'local') {
       articles = await fetchCategoryFeeds('local');
     }
-
-    // Filter out excluded articles
-    const filtered = articles.filter(article => !excludeIds.includes(article.id));
     
     // Sort by date (newest first)
-    filtered.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+    articles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
 
-    return filtered;
+    return articles;
   } catch (error) {
     console.error('Error fetching articles:', error);
     return [];
