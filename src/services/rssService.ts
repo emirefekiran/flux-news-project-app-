@@ -9,18 +9,18 @@ const RSS_FEEDS = {
   ],
   local: [
     { url: 'https://www.trthaber.com/sondakika.rss', source: 'TRT Haber' },
-    { url: 'https://www.hurriyet.com.tr/rss/anasayfa', source: 'Hürriyet' },
+    { url: 'https://www.ntv.com.tr/gundem.rss', source: 'NTV' },
     { url: 'https://www.cumhuriyet.com.tr/rss/son_dakika.xml', source: 'Cumhuriyet' },
   ]
 };
 
-// Cache for articles with 5 minute expiration
+// Cache for articles with 10 minute expiration for better performance
 interface CachedData {
   articles: Article[];
   timestamp: number;
 }
 const articleCache = new Map<string, CachedData>();
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes
 
 // RSS to JSON proxy service
 const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
@@ -42,7 +42,7 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
       return [];
     }
 
-    return data.items.slice(0, 10).map((item: any, index: number) => {
+    return data.items.slice(0, 15).map((item: any, index: number) => {
       // Clean HTML tags from description
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
       
