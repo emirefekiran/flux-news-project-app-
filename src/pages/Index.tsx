@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Article } from "@/types/article";
-import { fetchArticles } from "@/services/rssService";
+import { getArticles } from "@/services/rssService";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { SearchBar } from "@/components/SearchBar";
@@ -58,7 +58,7 @@ const Index = () => {
     setIsLoading(true);
     try {
       const excludeIds = Array.from(shownArticleIds[tab]);
-      const data = await fetchArticles(excludeIds, tab);
+      const data = await getArticles(tab, excludeIds);
       setArticles(data);
       
       // Update shown IDs for this tab
@@ -80,7 +80,7 @@ const Index = () => {
     setIsLoadingMore(true);
     try {
       const excludeIds = Array.from(shownArticleIds[activeTab]);
-      const newData = await fetchArticles(excludeIds, activeTab);
+      const newData = await getArticles(activeTab, excludeIds);
       
       // Double-check for duplicates before adding
       const existingIds = new Set(articles.map(a => a.id));
