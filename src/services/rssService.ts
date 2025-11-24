@@ -150,8 +150,7 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
 // Fetch all feeds for a category
 const fetchCategoryFeeds = async (
   category: 'global' | 'local',
-  language: string,
-  excludeIds: string[] = []
+  language: string
 ): Promise<Article[]> => {
   const cacheKey = `${category}-${language}`;
   const cached = articleCache.get(cacheKey);
@@ -159,8 +158,7 @@ const fetchCategoryFeeds = async (
   // Check cache first
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
     console.log(`Using cached data for ${category}-${language} (${cached.articles.length} articles)`);
-    const filtered = cached.articles.filter(article => !excludeIds.includes(article.id));
-    return [...filtered];
+    return [...cached.articles];
   }
 
   console.log(`Fetching fresh data for ${category}-${language}...`);
@@ -187,30 +185,27 @@ const fetchCategoryFeeds = async (
     console.log(`Fetched and cached ${allArticles.length} articles for ${category}-${language}`);
   }
 
-  // Filter out excluded IDs
-  const filtered = allArticles.filter(article => !excludeIds.includes(article.id));
-  return filtered;
+  return allArticles;
 };
 
 // Main function to get articles
 export const getArticles = async (
   category: 'all' | 'local' | 'global' = 'all',
-  language: string = 'en',
-  excludeIds: string[] = []
+  language: string = 'en'
 ): Promise<Article[]> => {
   try {
     let articles: Article[] = [];
 
     if (category === 'all') {
       const [global, local] = await Promise.all([
-        fetchCategoryFeeds('global', language, excludeIds),
-        fetchCategoryFeeds('local', language, excludeIds)
+        fetchCategoryFeeds('global', language),
+        fetchCategoryFeeds('local', language)
       ]);
       articles = [...global, ...local];
     } else if (category === 'global') {
-      articles = await fetchCategoryFeeds('global', language, excludeIds);
+      articles = await fetchCategoryFeeds('global', language);
     } else if (category === 'local') {
-      articles = await fetchCategoryFeeds('local', language, excludeIds);
+      articles = await fetchCategoryFeeds('local', language);
     }
     
     // Sort by date (newest first)
