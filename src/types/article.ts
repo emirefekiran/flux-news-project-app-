@@ -9,6 +9,7 @@ export interface Article {
   source: string;
   publishedAt: Date;
   category?: string;
+  language?: string;
 }
 
 export type ArticleCategory = 'all' | 'local' | 'global';

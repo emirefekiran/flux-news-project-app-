@@ -3,6 +3,7 @@ import { useState } from "react";
 import App from "./App.tsx";
 import { SplashScreen } from "./components/SplashScreen";
 import "./index.css";
+import "./lib/i18n";
 
 const Root = () => {
   const [showSplash, setShowSplash] = useState(true);

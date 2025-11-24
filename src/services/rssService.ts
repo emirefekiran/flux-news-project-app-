@@ -1,20 +1,91 @@
 import { Article } from "@/types/article";
 
-// Reliable RSS feed sources - only verified, trustworthy news sources
-const RSS_FEEDS = {
-  global: [
-    { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC News' },
-    { url: 'https://www.theguardian.com/world/rss', source: 'The Guardian' },
-    { url: 'https://www.aljazeera.com/xml/rss/all.xml', source: 'Al Jazeera' },
-  ],
-  local: [
-    { url: 'https://www.trthaber.com/sondakika.rss', source: 'TRT Haber' },
-    { url: 'https://www.ntv.com.tr/gundem.rss', source: 'NTV' },
-    { url: 'https://www.cumhuriyet.com.tr/rss/son_dakika.xml', source: 'Cumhuriyet' },
-  ]
+// Multi-language RSS feed sources - only verified, trustworthy news sources
+const RSS_FEEDS: Record<string, { global: { url: string; source: string }[]; local: { url: string; source: string }[] }> = {
+  en: {
+    global: [
+      { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC News' },
+      { url: 'https://www.theguardian.com/world/rss', source: 'The Guardian' },
+      { url: 'https://rss.cnn.com/rss/edition_world.rss', source: 'CNN' },
+    ],
+    local: [
+      { url: 'https://feeds.bbci.co.uk/news/uk/rss.xml', source: 'BBC UK' },
+      { url: 'https://www.theguardian.com/uk-news/rss', source: 'The Guardian UK' },
+    ]
+  },
+  tr: {
+    global: [
+      { url: 'https://www.aljazeera.com/xml/rss/all.xml', source: 'Al Jazeera' },
+      { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC News' },
+    ],
+    local: [
+      { url: 'https://www.trthaber.com/sondakika.rss', source: 'TRT Haber' },
+      { url: 'https://www.ntv.com.tr/gundem.rss', source: 'NTV' },
+      { url: 'https://www.cumhuriyet.com.tr/rss/son_dakika.xml', source: 'Cumhuriyet' },
+    ]
+  },
+  es: {
+    global: [
+      { url: 'https://feeds.bbci.co.uk/mundo/rss.xml', source: 'BBC Mundo' },
+      { url: 'https://www.aljazeera.com/xml/rss/all.xml', source: 'Al Jazeera' },
+    ],
+    local: [
+      { url: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada', source: 'El País' },
+      { url: 'https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml', source: 'El Mundo' },
+    ]
+  },
+  fr: {
+    global: [
+      { url: 'https://www.france24.com/fr/rss', source: 'France 24' },
+      { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC News' },
+    ],
+    local: [
+      { url: 'https://www.lemonde.fr/rss/une.xml', source: 'Le Monde' },
+      { url: 'https://www.france24.com/fr/france/rss', source: 'France 24 France' },
+    ]
+  },
+  ar: {
+    global: [
+      { url: 'https://www.aljazeera.net/xml/rss/all.xml', source: 'الجزيرة' },
+      { url: 'https://arabic.cnn.com/api/v1/rss/rss.xml', source: 'CNN بالعربية' },
+    ],
+    local: [
+      { url: 'https://www.aljazeera.net/xml/rss/all.xml', source: 'الجزيرة' },
+    ]
+  },
+  zh: {
+    global: [
+      { url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', source: 'BBC中文' },
+    ],
+    local: [
+      { url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', source: 'BBC中文' },
+    ]
+  },
+  ru: {
+    global: [
+      { url: 'https://www.bbc.com/russian/news/rss.xml', source: 'BBC Русская служба' },
+    ],
+    local: [
+      { url: 'https://www.bbc.com/russian/news/rss.xml', source: 'BBC Русская служба' },
+    ]
+  },
+  hi: {
+    global: [
+      { url: 'https://www.bbc.com/hindi/rss.xml', source: 'BBC हिंदी' },
+    ],
+    local: [
+      { url: 'https://www.bbc.com/hindi/india/rss.xml', source: 'BBC हिंदी भारत' },
+    ]
+  }
 };
 
-// Cache for articles with 10 minute expiration for better performance
+// Get language code, fallback to English
+const getLanguageFeeds = (lang: string) => {
+  const langCode = lang.split('-')[0]; // 'en-US' -> 'en'
+  return RSS_FEEDS[langCode] || RSS_FEEDS['en'];
+};
+
+// Cache for articles with 10 minute expiration
 interface CachedData {
   articles: Article[];
   timestamp: number;
@@ -27,9 +98,7 @@ const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
 
 // Generate stable ID from article link
 const generateArticleId = (link: string, source: string): string => {
-  // Use link as unique identifier, or fallback to source + timestamp
   if (link && link !== '#') {
-    // Create a simple hash from the link
     const hash = link.split('').reduce((acc, char) => {
       return ((acc << 5) - acc) + char.charCodeAt(0);
     }, 0);
@@ -39,7 +108,7 @@ const generateArticleId = (link: string, source: string): string => {
 };
 
 // Parse RSS feed and convert to Article format
-const parseFeed = async (feedUrl: string, source: string, category: 'global' | 'local'): Promise<Article[]> => {
+const parseFeed = async (feedUrl: string, source: string, category: 'global' | 'local', language: string): Promise<Article[]> => {
   try {
     const response = await fetch(`${RSS_PROXY}${encodeURIComponent(feedUrl)}`);
     
@@ -56,20 +125,20 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
     }
 
     return data.items.slice(0, 15).map((item: any) => {
-      // Clean HTML tags from description
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
       const articleLink = item.link || item.guid || '#';
       
       return {
         id: generateArticleId(articleLink, source),
-        title: item.title || 'Başlık Yok',
+        title: item.title || 'No Title',
         summary: cleanDescription.slice(0, 300) || item.title,
         content: item.content?.replace(/<[^>]*>/g, '') || cleanDescription,
         link: articleLink,
         image: item.thumbnail || item.enclosure?.link || null,
         source: source,
         publishedAt: new Date(item.pubDate || Date.now()),
-        category: category
+        category: category,
+        language: language
       };
     });
   } catch (error) {
@@ -79,24 +148,29 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
 };
 
 // Fetch all feeds for a category
-const fetchCategoryFeeds = async (category: 'global' | 'local'): Promise<Article[]> => {
-  // Check cache first
-  const cacheKey = category;
+const fetchCategoryFeeds = async (
+  category: 'global' | 'local',
+  language: string,
+  excludeIds: string[] = []
+): Promise<Article[]> => {
+  const cacheKey = `${category}-${language}`;
   const cached = articleCache.get(cacheKey);
+  
+  // Check cache first
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-    console.log(`Using cached data for ${category} (${cached.articles.length} articles)`);
-    return [...cached.articles]; // Return copy to prevent mutations
+    console.log(`Using cached data for ${category}-${language} (${cached.articles.length} articles)`);
+    const filtered = cached.articles.filter(article => !excludeIds.includes(article.id));
+    return [...filtered];
   }
 
-  console.log(`Fetching fresh data for ${category}...`);
-  const feeds = RSS_FEEDS[category];
+  console.log(`Fetching fresh data for ${category}-${language}...`);
+  const feeds = getLanguageFeeds(language)[category];
   const allArticles: Article[] = [];
 
-  // Fetch all feeds in parallel for better performance
-  const feedPromises = feeds.map(feed => parseFeed(feed.url, feed.source, category));
+  // Fetch all feeds in parallel
+  const feedPromises = feeds.map(feed => parseFeed(feed.url, feed.source, category, language));
   const results = await Promise.all(feedPromises);
   
-  // Combine all articles
   results.forEach(articles => {
     allArticles.push(...articles);
   });
@@ -110,32 +184,33 @@ const fetchCategoryFeeds = async (category: 'global' | 'local'): Promise<Article
       articles: allArticles,
       timestamp: Date.now()
     });
-    console.log(`Fetched and cached ${allArticles.length} articles for ${category}`);
-  } else {
-    console.warn(`No articles fetched for ${category}`);
+    console.log(`Fetched and cached ${allArticles.length} articles for ${category}-${language}`);
   }
 
-  return allArticles;
+  // Filter out excluded IDs
+  const filtered = allArticles.filter(article => !excludeIds.includes(article.id));
+  return filtered;
 };
 
 // Main function to get articles
 export const getArticles = async (
-  category: 'all' | 'local' | 'global' = 'all'
+  category: 'all' | 'local' | 'global' = 'all',
+  language: string = 'en',
+  excludeIds: string[] = []
 ): Promise<Article[]> => {
   try {
     let articles: Article[] = [];
 
     if (category === 'all') {
-      // Fetch both categories in parallel
       const [global, local] = await Promise.all([
-        fetchCategoryFeeds('global'),
-        fetchCategoryFeeds('local')
+        fetchCategoryFeeds('global', language, excludeIds),
+        fetchCategoryFeeds('local', language, excludeIds)
       ]);
       articles = [...global, ...local];
     } else if (category === 'global') {
-      articles = await fetchCategoryFeeds('global');
+      articles = await fetchCategoryFeeds('global', language, excludeIds);
     } else if (category === 'local') {
-      articles = await fetchCategoryFeeds('local');
+      articles = await fetchCategoryFeeds('local', language, excludeIds);
     }
     
     // Sort by date (newest first)
@@ -148,6 +223,12 @@ export const getArticles = async (
   }
 };
 
+// Clear cache for refresh
+export const clearArticleCache = () => {
+  articleCache.clear();
+  console.log('Article cache cleared');
+};
+
 // Helper function to get relative time display
 export const getRelativeTime = (date: Date): string => {
   const now = new Date();
@@ -156,14 +237,14 @@ export const getRelativeTime = (date: Date): string => {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return 'Az önce';
-  if (diffMins < 60) return `${diffMins} dakika önce`;
-  if (diffHours < 24) return `${diffHours} saat önce`;
-  if (diffDays < 7) return `${diffDays} gün önce`;
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
   
-  return date.toLocaleDateString('tr-TR', { 
+  return date.toLocaleDateString(undefined, { 
     day: 'numeric', 
-    month: 'long',
+    month: 'short',
     year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined 
   });
 };
