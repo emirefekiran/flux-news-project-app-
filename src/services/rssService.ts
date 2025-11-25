@@ -128,13 +128,24 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
       const articleLink = item.link || item.guid || '#';
       
+      // Determine image with fallback strategy
+      let imageUrl = item.thumbnail || item.enclosure?.link;
+      if (!imageUrl) {
+        // Fallback to category-based placeholder
+        const placeholders = {
+          global: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&h=600&fit=crop',
+          local: 'https://images.unsplash.com/photo-1523995462485-3d171b5c8fa9?w=800&h=600&fit=crop'
+        };
+        imageUrl = placeholders[category];
+      }
+      
       return {
         id: generateArticleId(articleLink, source),
         title: item.title || 'No Title',
         summary: cleanDescription.slice(0, 300) || item.title,
         content: item.content?.replace(/<[^>]*>/g, '') || cleanDescription,
         link: articleLink,
-        image: item.thumbnail || item.enclosure?.link || null,
+        image: imageUrl,
         source: source,
         publishedAt: new Date(item.pubDate || Date.now()),
         category: category,

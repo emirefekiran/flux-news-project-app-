@@ -7,8 +7,6 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { SearchBar } from "@/components/SearchBar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 const Index = () => {
@@ -44,6 +42,17 @@ const Index = () => {
     loadArticles(activeTab);
   }, [activeTab]);
 
+  // Auto-refresh every 2 hours
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      console.log('Auto-refreshing articles...');
+      clearArticleCache();
+      loadArticles(activeTab);
+    }, 2 * 60 * 60 * 1000); // 2 hours in milliseconds
+
+    return () => clearInterval(intervalId);
+  }, [activeTab]);
+
   const filteredArticles = useMemo(() => {
     let filtered = articles;
 
@@ -65,12 +74,6 @@ const Index = () => {
     navigate("/article", { state: { article } });
   };
 
-  const handleRefresh = async () => {
-    clearArticleCache();
-    await loadArticles(activeTab);
-    toast.success(t('refresh') + '!');
-  };
-
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -79,22 +82,11 @@ const Index = () => {
           <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
             Flux
           </h1>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleRefresh}
-              disabled={isLoading}
-              className="h-9 w-9"
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </Button>
-            <SearchBar
-              onSearch={setSearchQuery}
-              isExpanded={isSearchExpanded}
-              onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
-            />
-          </div>
+          <SearchBar
+            onSearch={setSearchQuery}
+            isExpanded={isSearchExpanded}
+            onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
+          />
         </div>
       </header>
 
