@@ -141,18 +141,66 @@ const generateArticleId = (link: string, source: string): string => {
   return `${source.replace(/\s/g, '-')}-${Date.now()}-${Math.random()}`;
 };
 
-// Get topic-specific placeholder image
-const getTopicImage = (topic?: string): string => {
-  const topicImages: Record<string, string> = {
-    technology: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop',
-    business: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=600&fit=crop',
-    sports: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&h=600&fit=crop',
-    gaming: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&h=600&fit=crop',
-    science: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&h=600&fit=crop',
-    education: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=600&fit=crop',
-    general: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&h=600&fit=crop'
+// Get topic-specific placeholder image with variety
+const getTopicImage = (topic: string | undefined, articleId: string): string => {
+  const topicImages: Record<string, string[]> = {
+    technology: [
+      'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1563206767-5b18f218e8de?w=800&h=600&fit=crop',
+    ],
+    business: [
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1444653614773-995cb1ef9efa?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop',
+    ],
+    sports: [
+      'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1551958219-acbc608c6377?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800&h=600&fit=crop',
+    ],
+    gaming: [
+      'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1556438064-2d7646166914?w=800&h=600&fit=crop',
+    ],
+    science: [
+      'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1507413245164-6160d8298b31?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=800&h=600&fit=crop',
+    ],
+    education: [
+      'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=800&h=600&fit=crop',
+    ],
+    general: [
+      'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1523995462485-3d171b5c8fa9?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1586339949916-3e9457bef6d3?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1563986768494-4dee2763ff3f?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1557992260-ec58e38d363c?w=800&h=600&fit=crop',
+    ]
   };
-  return topicImages[topic || 'general'] || topicImages.general;
+  
+  const images = topicImages[topic || 'general'] || topicImages.general;
+  // Use article ID to deterministically select an image (ensures consistency per article)
+  const hash = articleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const index = hash % images.length;
+  return images[index];
 };
 
 // Parse RSS feed and convert to Article format
@@ -175,16 +223,17 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
     return data.items.slice(0, 15).map((item: any) => {
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
       const articleLink = item.link || item.guid || '#';
+      const articleId = generateArticleId(articleLink, source);
       
       // Determine image with topic-specific fallback strategy
       let imageUrl = item.thumbnail || item.enclosure?.link;
       if (!imageUrl) {
-        // Use topic-specific placeholder image
-        imageUrl = getTopicImage(topic);
+        // Use topic-specific placeholder image with variety
+        imageUrl = getTopicImage(topic, articleId);
       }
       
       return {
-        id: generateArticleId(articleLink, source),
+        id: articleId,
         title: item.title || 'No Title',
         summary: cleanDescription.slice(0, 300) || item.title,
         content: item.content?.replace(/<[^>]*>/g, '') || cleanDescription,
