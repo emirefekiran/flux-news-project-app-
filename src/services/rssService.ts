@@ -43,6 +43,7 @@ const RSS_FEEDS: Record<string, { global: FeedSource[]; local: FeedSource[] }> =
       { url: 'https://www.trthaber.com/sondakika.rss', source: 'TRT Haber', topic: 'general' },
       { url: 'https://www.ntv.com.tr/gundem.rss', source: 'NTV Gündem', topic: 'general' },
       { url: 'https://www.cumhuriyet.com.tr/rss/son_dakika.xml', source: 'Cumhuriyet', topic: 'general' },
+      { url: 'https://www.bbc.com/turkce/topics/c404v027yd4t/rss', source: 'BBC Türkçe', topic: 'general' },
       { url: 'https://www.ntv.com.tr/teknoloji.rss', source: 'NTV Teknoloji', topic: 'technology' },
       { url: 'https://www.ntv.com.tr/ekonomi.rss', source: 'NTV Ekonomi', topic: 'business' },
       { url: 'https://www.ntv.com.tr/spor.rss', source: 'NTV Spor', topic: 'sports' },
@@ -141,6 +142,9 @@ const generateArticleId = (link: string, source: string): string => {
   return `${source.replace(/\s/g, '-')}-${Date.now()}-${Math.random()}`;
 };
 
+// Track used stock images to ensure uniqueness
+const usedStockImages = new Set<string>();
+
 // Get topic-specific placeholder image with variety
 const getTopicImage = (topic: string | undefined, articleId: string): string => {
   const topicImages: Record<string, string[]> = {
@@ -151,6 +155,8 @@ const getTopicImage = (topic: string | undefined, articleId: string): string => 
       'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1563206767-5b18f218e8de?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&h=600&fit=crop',
     ],
     business: [
       'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=600&fit=crop',
@@ -158,6 +164,7 @@ const getTopicImage = (topic: string | undefined, articleId: string): string => 
       'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&h=600&fit=crop',
     ],
     sports: [
       'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&h=600&fit=crop',
@@ -165,6 +172,7 @@ const getTopicImage = (topic: string | undefined, articleId: string): string => 
       'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1551958219-acbc608c6377?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1530549387789-4c1017266635?w=800&h=600&fit=crop',
     ],
     gaming: [
       'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&h=600&fit=crop',
@@ -172,6 +180,7 @@ const getTopicImage = (topic: string | undefined, articleId: string): string => 
       'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1556438064-2d7646166914?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&h=600&fit=crop',
     ],
     science: [
       'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&h=600&fit=crop',
@@ -179,12 +188,14 @@ const getTopicImage = (topic: string | undefined, articleId: string): string => 
       'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1576086213369-97a306d36557?w=800&h=600&fit=crop',
     ],
     education: [
       'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=800&h=600&fit=crop',
     ],
     general: [
       'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&h=600&fit=crop',
@@ -193,14 +204,41 @@ const getTopicImage = (topic: string | undefined, articleId: string): string => 
       'https://images.unsplash.com/photo-1586339949916-3e9457bef6d3?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1563986768494-4dee2763ff3f?w=800&h=600&fit=crop',
       'https://images.unsplash.com/photo-1557992260-ec58e38d363c?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1588681664899-f142ff2dc9b1?w=800&h=600&fit=crop',
     ]
   };
   
   const images = topicImages[topic || 'general'] || topicImages.general;
-  // Use article ID to deterministically select an image (ensures consistency per article)
+  
+  // Try to find an unused image
+  for (let i = 0; i < images.length; i++) {
+    const hash = articleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const index = (hash + i) % images.length;
+    const imageUrl = images[index];
+    
+    if (!usedStockImages.has(imageUrl)) {
+      usedStockImages.add(imageUrl);
+      return imageUrl;
+    }
+  }
+  
+  // If all images are used, return based on hash (fallback)
   const hash = articleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const index = hash % images.length;
   return images[index];
+};
+
+// Extract image from HTML content
+const extractImageFromHtml = (html: string): string | null => {
+  if (!html) return null;
+  
+  const imgMatch = html.match(/<img[^>]+src="([^">]+)"/i);
+  if (imgMatch && imgMatch[1]) {
+    return imgMatch[1];
+  }
+  
+  return null;
 };
 
 // Parse RSS feed and convert to Article format
@@ -225,10 +263,54 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
       const articleLink = item.link || item.guid || '#';
       const articleId = generateArticleId(articleLink, source);
       
-      // Determine image with topic-specific fallback strategy
-      let imageUrl = item.thumbnail || item.enclosure?.link;
+      // Comprehensive image search strategy
+      let imageUrl = null;
+      
+      // 1. Check standard thumbnail
+      imageUrl = item.thumbnail;
+      
+      // 2. Check enclosure
+      if (!imageUrl && item.enclosure) {
+        imageUrl = item.enclosure.link || item.enclosure.url;
+      }
+      
+      // 3. Check media:content (common in RSS 2.0)
+      if (!imageUrl && item['media:content']) {
+        const mediaContent = item['media:content'];
+        if (Array.isArray(mediaContent)) {
+          imageUrl = mediaContent[0]?.$ ?.url || mediaContent[0]?.url;
+        } else {
+          imageUrl = mediaContent?.$ ?.url || mediaContent?.url;
+        }
+      }
+      
+      // 4. Check media:thumbnail
+      if (!imageUrl && item['media:thumbnail']) {
+        const mediaThumbnail = item['media:thumbnail'];
+        if (Array.isArray(mediaThumbnail)) {
+          imageUrl = mediaThumbnail[0]?.$ ?.url || mediaThumbnail[0]?.url;
+        } else {
+          imageUrl = mediaThumbnail?.$ ?.url || mediaThumbnail?.url;
+        }
+      }
+      
+      // 5. Extract from description HTML
       if (!imageUrl) {
-        // Use topic-specific placeholder image with variety
+        imageUrl = extractImageFromHtml(item.description);
+      }
+      
+      // 6. Extract from content:encoded
+      if (!imageUrl && item['content:encoded']) {
+        imageUrl = extractImageFromHtml(item['content:encoded']);
+      }
+      
+      // 7. Extract from content
+      if (!imageUrl && item.content) {
+        imageUrl = extractImageFromHtml(item.content);
+      }
+      
+      // 8. Use unique stock photo as last resort
+      if (!imageUrl) {
         imageUrl = getTopicImage(topic, articleId);
       }
       
@@ -325,6 +407,7 @@ export const getArticles = async (
 // Clear cache for refresh
 export const clearArticleCache = () => {
   articleCache.clear();
+  usedStockImages.clear(); // Clear used stock images on refresh
   console.log('Article cache cleared');
 };
 
