@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Article } from "@/types/article";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ExternalLink, ImageIcon, Share2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, ImageIcon } from "lucide-react";
 import { getRelativeTime } from "@/services/rssService";
 import { toast } from "sonner";
 
@@ -24,29 +24,6 @@ const ArticleDetail = () => {
     window.open(article.link, "_blank", "noopener,noreferrer");
   };
 
-  const handleShare = async () => {
-    const shareUrl = window.location.href;
-    const shareData = {
-      title: article.title,
-      text: article.summary,
-      url: shareUrl,
-    };
-
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-        toast.success("Haber paylaşıldı!");
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        toast.success("Link kopyalandı!");
-      }
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') {
-        await navigator.clipboard.writeText(shareUrl);
-        toast.success("Link kopyalandı!");
-      }
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -84,22 +61,11 @@ const ArticleDetail = () => {
           )}
         </div>
 
-        {/* Metadata & Share */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="font-semibold text-primary">{article.source}</span>
-            <span>•</span>
-            <span>{getRelativeTime(article.publishedAt)}</span>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleShare}
-            className="gap-2"
-          >
-            <Share2 className="h-4 w-4" />
-            Paylaş
-          </Button>
+        {/* Metadata */}
+        <div className="flex items-center gap-3 text-sm text-muted-foreground mb-6">
+          <span className="font-semibold text-primary">{article.source}</span>
+          <span>•</span>
+          <span>{getRelativeTime(article.publishedAt)}</span>
         </div>
 
         {/* Title */}
