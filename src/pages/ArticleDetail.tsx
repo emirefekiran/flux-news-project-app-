@@ -1,13 +1,15 @@
-import { useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Article } from "@/types/article";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ExternalLink, ImageIcon } from "lucide-react";
+import { ArrowLeft, ExternalLink, ImageIcon, Share2 } from "lucide-react";
 import { getRelativeTime } from "@/services/rssService";
+import { toast } from "sonner";
 
 const ArticleDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { slug } = useParams();
   const article = location.state?.article as Article | undefined;
 
   useEffect(() => {
@@ -20,6 +22,30 @@ const ArticleDetail = () => {
 
   const handleReadOriginal = () => {
     window.open(article.link, "_blank", "noopener,noreferrer");
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    const shareData = {
+      title: article.title,
+      text: article.summary,
+      url: shareUrl,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        toast.success("Haber paylaşıldı!");
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Link kopyalandı!");
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Link kopyalandı!");
+      }
+    }
   };
 
   return (
@@ -35,9 +61,12 @@ const ArticleDetail = () => {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-            Flux
-          </h1>
+          <div className="flex items-center gap-3">
+            <img src="/flux-logo.png" alt="Flux Logo" className="h-8 w-8" />
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              Flux
+            </h1>
+          </div>
         </div>
       </header>
 
@@ -58,11 +87,22 @@ const ArticleDetail = () => {
           )}
         </div>
 
-        {/* Metadata */}
-        <div className="flex items-center gap-3 text-sm text-muted-foreground mb-6">
-          <span className="font-semibold text-primary">{article.source}</span>
-          <span>•</span>
-          <span>{getRelativeTime(article.publishedAt)}</span>
+        {/* Metadata & Share */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <span className="font-semibold text-primary">{article.source}</span>
+            <span>•</span>
+            <span>{getRelativeTime(article.publishedAt)}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            className="gap-2"
+          >
+            <Share2 className="h-4 w-4" />
+            Paylaş
+          </Button>
         </div>
 
         {/* Title */}

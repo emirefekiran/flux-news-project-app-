@@ -1,8 +1,9 @@
-import { Article } from "@/types/article";
+import { Article, generateSlug } from "@/types/article";
 import { getRelativeTime } from "@/services/rssService";
 import { Card } from "@/components/ui/card";
-import { ImageIcon, Heart } from "lucide-react";
+import { ImageIcon, Heart, Share2 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 interface ArticleCardProps {
   article: Article;
@@ -32,6 +33,32 @@ export const ArticleCard = ({ article, onClick }: ArticleCardProps) => {
     
     setIsLiked(newLiked);
     setLikeCount(newCount);
+  };
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const slug = generateSlug(article.title, article.id);
+    const shareUrl = `${window.location.origin}/article/${slug}`;
+    const shareData = {
+      title: article.title,
+      text: article.summary,
+      url: shareUrl,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        toast.success("Haber paylaşıldı!");
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Link kopyalandı!");
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Link kopyalandı!");
+      }
+    }
   };
 
   return (
@@ -89,6 +116,13 @@ export const ArticleCard = ({ article, onClick }: ArticleCardProps) => {
                 className={`w-4 h-4 transition-all ${isLiked ? 'fill-primary text-primary' : ''}`}
               />
               {likeCount > 0 && <span>{likeCount}</span>}
+            </button>
+            <button
+              onClick={handleShare}
+              className="flex items-center gap-1 transition-colors hover:text-primary"
+              aria-label="Paylaş"
+            >
+              <Share2 className="w-4 h-4" />
             </button>
             <span>{getRelativeTime(article.publishedAt)}</span>
           </div>
