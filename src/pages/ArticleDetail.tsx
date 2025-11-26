@@ -61,12 +61,9 @@ const ArticleDetail = () => {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="flex items-center gap-3">
-            <img src="/flux-logo.png" alt="Flux Logo" className="h-8 w-8" />
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-              Flux
-            </h1>
-          </div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Flux
+          </h1>
         </div>
       </header>
 
