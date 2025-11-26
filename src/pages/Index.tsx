@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Article } from "@/types/article";
+import { Article, generateSlug } from "@/types/article";
 import { getArticles, clearArticleCache } from "@/services/rssService";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -71,7 +71,8 @@ const Index = () => {
   }, [articles, searchQuery]);
 
   const handleArticleClick = (article: Article) => {
-    navigate("/article", { state: { article } });
+    const slug = generateSlug(article.title, article.id);
+    navigate(`/article/${slug}`, { state: { article } });
   };
 
   return (
@@ -79,9 +80,12 @@ const Index = () => {
       {/* Header */}
       <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
         <div className="container max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-            Flux
-          </h1>
+          <div className="flex items-center gap-3">
+            <img src="/flux-logo.png" alt="Flux Logo" className="h-8 w-8" />
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              Flux
+            </h1>
+          </div>
           <SearchBar
             onSearch={setSearchQuery}
             isExpanded={isSearchExpanded}
