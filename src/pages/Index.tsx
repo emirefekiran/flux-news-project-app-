@@ -130,6 +130,15 @@ const Index = () => {
           </div>
         )}
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-border bg-card/50 py-6 mt-auto">
+        <div className="container max-w-6xl mx-auto px-4 text-center">
+          <p className="text-sm text-muted-foreground">
+            © 2026 Emir Efe Kıran Tarafından Tüm Hakları Saklıdır
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };
