@@ -7,6 +7,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { SearchBar } from "@/components/SearchBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { CategoryFilter, TopicCategory } from "@/components/CategoryFilter";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
+  const [selectedCategory, setSelectedCategory] = useState<TopicCategory>("all");
 
   const loadArticles = async (tab: "all" | "local" | "global") => {
     setIsLoading(true);
@@ -57,6 +59,11 @@ const Index = () => {
   const filteredArticles = useMemo(() => {
     let filtered = articles;
 
+    // Filter by category
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(article => article.topic === selectedCategory);
+    }
+
     // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
@@ -69,7 +76,7 @@ const Index = () => {
     }
 
     return filtered;
-  }, [articles, searchQuery]);
+  }, [articles, searchQuery, selectedCategory]);
 
   const handleArticleClick = (article: Article) => {
     const slug = generateSlug(article.title, article.id);
@@ -95,9 +102,9 @@ const Index = () => {
         </div>
       </header>
 
-      {/* Tabs */}
+      {/* Tabs and Category Filter */}
       <div className="bg-card border-b border-border">
-        <div className="container max-w-6xl mx-auto px-4 py-3">
+        <div className="container max-w-6xl mx-auto px-4 py-3 space-y-3">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
             <TabsList className="grid w-full max-w-md grid-cols-3">
               <TabsTrigger value="all">{t('tabs.all')}</TabsTrigger>
@@ -105,6 +112,10 @@ const Index = () => {
               <TabsTrigger value="global">{t('tabs.global')}</TabsTrigger>
             </TabsList>
           </Tabs>
+          <CategoryFilter
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+          />
         </div>
       </div>
 
