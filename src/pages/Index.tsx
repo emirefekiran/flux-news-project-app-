@@ -6,6 +6,7 @@ import { getArticles, clearArticleCache } from "@/services/rssService";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { SearchBar } from "@/components/SearchBar";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
@@ -83,11 +84,14 @@ const Index = () => {
           <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
             Flux
           </h1>
-          <SearchBar
-            onSearch={setSearchQuery}
-            isExpanded={isSearchExpanded}
-            onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
-          />
+          <div className="flex items-center gap-2">
+            <SearchBar
+              onSearch={setSearchQuery}
+              isExpanded={isSearchExpanded}
+              onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
+            />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
