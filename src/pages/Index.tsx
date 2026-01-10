@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { RefreshCw } from "lucide-react";
 import { Article, generateSlug } from "@/types/article";
 import { getArticles, clearArticleCache } from "@/services/rssService";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -9,6 +10,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CategoryFilter, TopicCategory } from "@/components/CategoryFilter";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 const Index = () => {
@@ -22,9 +24,12 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
   const [selectedCategory, setSelectedCategory] = useState<TopicCategory>("all");
 
-  const loadArticles = async (tab: "all" | "local" | "global") => {
+  const loadArticles = async (tab: "all" | "local" | "global", forceRefresh = false) => {
     setIsLoading(true);
     try {
+      if (forceRefresh) {
+        clearArticleCache();
+      }
       const currentLang = i18n.language;
       const data = await getArticles(tab, currentLang);
       setArticles(data);
@@ -38,6 +43,11 @@ const Index = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleRefresh = () => {
+    loadArticles(activeTab, true);
+    toast.success(t('refresh'));
   };
 
   // Load articles when tab changes
@@ -84,7 +94,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
         <div className="container max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
@@ -92,6 +102,15 @@ const Index = () => {
             Flux
           </h1>
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleRefresh}
+              disabled={isLoading}
+              className="h-9 w-9 rounded-full"
+            >
+              <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
+            </Button>
             <SearchBar
               onSearch={setSearchQuery}
               isExpanded={isSearchExpanded}
@@ -130,8 +149,21 @@ const Index = () => {
         ) : filteredArticles.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-lg text-muted-foreground">
-              {searchQuery ? "Arama sonucu bulunamadı" : "Henüz haber yok"}
+              {searchQuery 
+                ? t('noResults') 
+                : selectedCategory !== 'all' 
+                  ? `${t(`categories.${selectedCategory}`)} ${t('noResults').toLowerCase()}`
+                  : t('noNews')}
             </p>
+            {selectedCategory !== 'all' && (
+              <Button 
+                variant="outline" 
+                className="mt-4"
+                onClick={() => setSelectedCategory('all')}
+              >
+                {t('categories.all')}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

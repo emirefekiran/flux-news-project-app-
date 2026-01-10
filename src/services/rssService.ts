@@ -323,6 +323,7 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
         image: imageUrl,
         source: source,
         publishedAt: new Date(item.pubDate || Date.now()),
+        topic: topic || 'general',
         category: category,
         language: language
       };

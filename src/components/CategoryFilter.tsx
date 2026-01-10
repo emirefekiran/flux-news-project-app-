@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { 
   Laptop, 
@@ -8,8 +7,10 @@ import {
   Gamepad2, 
   FlaskConical, 
   GraduationCap, 
-  Newspaper 
+  Newspaper,
+  LayoutGrid
 } from "lucide-react";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 export type TopicCategory = 'all' | 'technology' | 'business' | 'sports' | 'gaming' | 'science' | 'education' | 'general';
 
@@ -19,7 +20,7 @@ interface CategoryFilterProps {
 }
 
 const categories: { value: TopicCategory; icon: React.ComponentType<{ className?: string }> }[] = [
-  { value: 'all', icon: Newspaper },
+  { value: 'all', icon: LayoutGrid },
   { value: 'technology', icon: Laptop },
   { value: 'business', icon: Briefcase },
   { value: 'sports', icon: Trophy },
@@ -33,23 +34,26 @@ export function CategoryFilter({ selectedCategory, onCategoryChange }: CategoryF
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {categories.map(({ value, icon: Icon }) => (
-        <Badge
-          key={value}
-          variant={selectedCategory === value ? "default" : "outline"}
-          className={cn(
-            "cursor-pointer transition-all duration-200 flex items-center gap-1.5 px-3 py-1.5 text-sm",
-            selectedCategory === value 
-              ? "bg-primary text-primary-foreground hover:bg-primary/90" 
-              : "hover:bg-accent hover:text-accent-foreground"
-          )}
-          onClick={() => onCategoryChange(value)}
-        >
-          <Icon className="h-3.5 w-3.5" />
-          {t(`categories.${value}`)}
-        </Badge>
-      ))}
-    </div>
+    <ScrollArea className="w-full whitespace-nowrap">
+      <div className="flex gap-2 pb-2">
+        {categories.map(({ value, icon: Icon }) => (
+          <button
+            key={value}
+            onClick={() => onCategoryChange(value)}
+            className={cn(
+              "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 shrink-0",
+              "border border-border hover:border-primary/50",
+              selectedCategory === value 
+                ? "bg-primary text-primary-foreground border-primary shadow-md" 
+                : "bg-card hover:bg-accent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            <span>{t(`categories.${value}`)}</span>
+          </button>
+        ))}
+      </div>
+      <ScrollBar orientation="horizontal" className="invisible" />
+    </ScrollArea>
   );
 }
