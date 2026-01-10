@@ -10,6 +10,16 @@ const resources = {
         local: 'Local',
         global: 'Global'
       },
+      categories: {
+        all: 'All',
+        technology: 'Technology',
+        business: 'Business',
+        sports: 'Sports',
+        gaming: 'Gaming',
+        science: 'Science',
+        education: 'Education',
+        general: 'General'
+      },
       search: {
         placeholder: 'Search news...'
       },
@@ -26,6 +36,16 @@ const resources = {
         all: 'Tümü',
         local: 'Türkiye',
         global: 'Dünya'
+      },
+      categories: {
+        all: 'Tümü',
+        technology: 'Teknoloji',
+        business: 'Ekonomi',
+        sports: 'Spor',
+        gaming: 'Oyun',
+        science: 'Bilim',
+        education: 'Eğitim',
+        general: 'Genel'
       },
       search: {
         placeholder: 'Haber ara...'
