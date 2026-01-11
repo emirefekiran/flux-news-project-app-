@@ -358,7 +358,107 @@ const extractImageFromHtml = (html: string): string | null => {
   return null;
 };
 
-// Parse RSS feed and convert to Article format
+// Validate if URL is a real image (not broken or placeholder)
+const isValidImageUrl = (url: string | null): boolean => {
+  if (!url) return false;
+  if (url.trim() === '') return false;
+  if (url.includes('placeholder')) return false;
+  if (url.includes('default')) return false;
+  if (url.includes('no-image')) return false;
+  if (url.includes('noimage')) return false;
+  if (url.length < 10) return false;
+  
+  // Check for valid image extensions or known CDN patterns
+  const validPatterns = [
+    /\.(jpg|jpeg|png|gif|webp|svg)/i,
+    /images\./i,
+    /img\./i,
+    /cdn\./i,
+    /media\./i,
+    /static\./i,
+    /unsplash/i,
+    /pexels/i,
+    /cloudinary/i,
+    /amazonaws/i,
+    /imgix/i,
+  ];
+  
+  return validPatterns.some(pattern => pattern.test(url));
+};
+
+// Extract original image from RSS item - returns null if no valid image found
+const extractOriginalImage = (item: any): string | null => {
+  let imageUrl: string | null = null;
+  
+  // 1. Check standard thumbnail
+  if (item.thumbnail && isValidImageUrl(item.thumbnail)) {
+    imageUrl = item.thumbnail;
+  }
+  
+  // 2. Check enclosure
+  if (!imageUrl && item.enclosure) {
+    const enclosureUrl = item.enclosure.link || item.enclosure.url;
+    if (isValidImageUrl(enclosureUrl)) {
+      imageUrl = enclosureUrl;
+    }
+  }
+  
+  // 3. Check media:content (common in RSS 2.0)
+  if (!imageUrl && item['media:content']) {
+    const mediaContent = item['media:content'];
+    let mediaUrl: string | null = null;
+    if (Array.isArray(mediaContent)) {
+      mediaUrl = mediaContent[0]?.$ ?.url || mediaContent[0]?.url;
+    } else {
+      mediaUrl = mediaContent?.$ ?.url || mediaContent?.url;
+    }
+    if (isValidImageUrl(mediaUrl)) {
+      imageUrl = mediaUrl;
+    }
+  }
+  
+  // 4. Check media:thumbnail
+  if (!imageUrl && item['media:thumbnail']) {
+    const mediaThumbnail = item['media:thumbnail'];
+    let thumbUrl: string | null = null;
+    if (Array.isArray(mediaThumbnail)) {
+      thumbUrl = mediaThumbnail[0]?.$ ?.url || mediaThumbnail[0]?.url;
+    } else {
+      thumbUrl = mediaThumbnail?.$ ?.url || mediaThumbnail?.url;
+    }
+    if (isValidImageUrl(thumbUrl)) {
+      imageUrl = thumbUrl;
+    }
+  }
+  
+  // 5. Extract from description HTML
+  if (!imageUrl) {
+    const descImage = extractImageFromHtml(item.description);
+    if (isValidImageUrl(descImage)) {
+      imageUrl = descImage;
+    }
+  }
+  
+  // 6. Extract from content:encoded
+  if (!imageUrl && item['content:encoded']) {
+    const contentImage = extractImageFromHtml(item['content:encoded']);
+    if (isValidImageUrl(contentImage)) {
+      imageUrl = contentImage;
+    }
+  }
+  
+  // 7. Extract from content
+  if (!imageUrl && item.content) {
+    const contentImg = extractImageFromHtml(item.content);
+    if (isValidImageUrl(contentImg)) {
+      imageUrl = contentImg;
+    }
+  }
+  
+  return imageUrl;
+};
+
+// Parse RSS feed and convert to Article format - ONLY returns articles with valid images
 const parseFeed = async (feedUrl: string, source: string, category: 'global' | 'local', language: string, topic?: string): Promise<Article[]> => {
   try {
     const response = await fetch(`${RSS_PROXY}${encodeURIComponent(feedUrl)}`);
@@ -375,83 +475,53 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
       return [];
     }
 
-    return data.items.slice(0, 15).map((item: any) => {
+    const articlesWithImages: Article[] = [];
+    
+    // Process ALL items to find ones with valid images
+    for (const item of data.items) {
+      const originalImage = extractOriginalImage(item);
+      
+      // CRITICAL: Skip articles without valid original images
+      if (!originalImage) {
+        console.log(`⛔ SKIPPED (no image): "${item.title?.substring(0, 50)}..." from ${source}`);
+        continue;
+      }
+      
+      // Check if image is already used (ensure uniqueness)
+      if (usedStockImages.has(originalImage)) {
+        console.log(`⛔ SKIPPED (duplicate image): "${item.title?.substring(0, 50)}..." from ${source}`);
+        continue;
+      }
+      
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
       const articleLink = item.link || item.guid || '#';
       const articleId = generateArticleId(articleLink, source);
       
-      // Comprehensive image search strategy
-      let imageUrl = null;
+      // Mark image as used
+      usedStockImages.add(originalImage);
       
-      // 1. Check standard thumbnail
-      imageUrl = item.thumbnail;
-      
-      // 2. Check enclosure
-      if (!imageUrl && item.enclosure) {
-        imageUrl = item.enclosure.link || item.enclosure.url;
-      }
-      
-      // 3. Check media:content (common in RSS 2.0)
-      if (!imageUrl && item['media:content']) {
-        const mediaContent = item['media:content'];
-        if (Array.isArray(mediaContent)) {
-          imageUrl = mediaContent[0]?.$ ?.url || mediaContent[0]?.url;
-        } else {
-          imageUrl = mediaContent?.$ ?.url || mediaContent?.url;
-        }
-      }
-      
-      // 4. Check media:thumbnail
-      if (!imageUrl && item['media:thumbnail']) {
-        const mediaThumbnail = item['media:thumbnail'];
-        if (Array.isArray(mediaThumbnail)) {
-          imageUrl = mediaThumbnail[0]?.$ ?.url || mediaThumbnail[0]?.url;
-        } else {
-          imageUrl = mediaThumbnail?.$ ?.url || mediaThumbnail?.url;
-        }
-      }
-      
-      // 5. Extract from description HTML
-      if (!imageUrl) {
-        imageUrl = extractImageFromHtml(item.description);
-      }
-      
-      // 6. Extract from content:encoded
-      if (!imageUrl && item['content:encoded']) {
-        imageUrl = extractImageFromHtml(item['content:encoded']);
-      }
-      
-      // 7. Extract from content
-      if (!imageUrl && item.content) {
-        imageUrl = extractImageFromHtml(item.content);
-      }
-      
-      // 8. Use unique stock photo as last resort
-      if (!imageUrl) {
-        imageUrl = getTopicImage(topic, articleId);
-      }
-      
-      return {
+      articlesWithImages.push({
         id: articleId,
         title: item.title || 'No Title',
         summary: cleanDescription.slice(0, 300) || item.title,
         content: item.content?.replace(/<[^>]*>/g, '') || cleanDescription,
         link: articleLink,
-        image: imageUrl,
+        image: originalImage, // GUARANTEED to be a valid, unique image
         source: source,
         publishedAt: new Date(item.pubDate || Date.now()),
         topic: topic || 'general',
-        category: category,
-        language: language
-      };
-    });
+      });
+    }
+    
+    console.log(`✅ ${source}: ${articlesWithImages.length} articles with valid unique images`);
+    return articlesWithImages;
   } catch (error) {
     console.error(`Error fetching RSS feed from ${source}:`, error);
     return [];
   }
 };
 
-// Fetch all feeds for a category
+// Fetch all feeds for a category - ensures all articles have unique images
 const fetchCategoryFeeds = async (
   category: 'global' | 'local',
   language: string
@@ -477,22 +547,43 @@ const fetchCategoryFeeds = async (
     allArticles.push(...articles);
   });
 
-  // Sort by publish date (newest first)
-  allArticles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
-
-  // Cache the results
-  if (allArticles.length > 0) {
-    articleCache.set(cacheKey, {
-      articles: allArticles,
-      timestamp: Date.now()
-    });
-    console.log(`Fetched and cached ${allArticles.length} articles for ${category}-${language}`);
+  // FINAL VALIDATION: Remove any articles without images or with duplicate images
+  const validatedArticles: Article[] = [];
+  const finalImageSet = new Set<string>();
+  
+  for (const article of allArticles) {
+    // Double-check: Article MUST have an image
+    if (!article.image) {
+      console.log(`⛔ FINAL CHECK FAILED (no image): ${article.title.substring(0, 50)}...`);
+      continue;
+    }
+    
+    // Double-check: Image must be unique
+    if (finalImageSet.has(article.image)) {
+      console.log(`⛔ FINAL CHECK FAILED (duplicate): ${article.title.substring(0, 50)}...`);
+      continue;
+    }
+    
+    finalImageSet.add(article.image);
+    validatedArticles.push(article);
   }
 
-  return allArticles;
+  // Sort by publish date (newest first)
+  validatedArticles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+
+  // Cache the results
+  if (validatedArticles.length > 0) {
+    articleCache.set(cacheKey, {
+      articles: validatedArticles,
+      timestamp: Date.now()
+    });
+    console.log(`✅ FINAL: ${validatedArticles.length} validated articles for ${category}-${language} (all have unique images)`);
+  }
+
+  return validatedArticles;
 };
 
-// Main function to get articles
+// Main function to get articles - GUARANTEED: Every article has a unique image
 export const getArticles = async (
   category: 'all' | 'local' | 'global' = 'all',
   language: string = 'en'
@@ -512,10 +603,32 @@ export const getArticles = async (
       articles = await fetchCategoryFeeds('local', language);
     }
     
+    // ABSOLUTE FINAL VALIDATION
+    const absoluteFinalArticles: Article[] = [];
+    const absoluteFinalImages = new Set<string>();
+    
+    for (const article of articles) {
+      // NO ARTICLE WITHOUT IMAGE PASSES
+      if (!article.image || article.image.trim() === '') {
+        console.error(`🚫 BLOCKED: Article without image attempted to pass: ${article.title}`);
+        continue;
+      }
+      
+      // NO DUPLICATE IMAGES
+      if (absoluteFinalImages.has(article.image)) {
+        console.error(`🚫 BLOCKED: Duplicate image detected: ${article.title}`);
+        continue;
+      }
+      
+      absoluteFinalImages.add(article.image);
+      absoluteFinalArticles.push(article);
+    }
+    
     // Sort by date (newest first)
-    articles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+    absoluteFinalArticles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
 
-    return articles;
+    console.log(`🎯 FINAL OUTPUT: ${absoluteFinalArticles.length} articles - ALL have unique images, ZERO empty cards`);
+    return absoluteFinalArticles;
   } catch (error) {
     console.error('Error fetching articles:', error);
     return [];
@@ -527,7 +640,7 @@ export const clearArticleCache = () => {
   articleCache.clear();
   usedStockImages.clear();
   stockImageCounter = 0; // Reset counter for fresh unique images
-  console.log('Article cache cleared');
+  console.log('Article cache cleared - ready for fresh unique images');
 };
 
 // Helper function to get relative time display
