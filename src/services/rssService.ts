@@ -40,15 +40,55 @@ const RSS_FEEDS: Record<string, { global: FeedSource[]; local: FeedSource[] }> =
       { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC News', topic: 'general' },
     ],
     local: [
+      // Genel Haberler (10+)
       { url: 'https://www.trthaber.com/sondakika.rss', source: 'TRT Haber', topic: 'general' },
       { url: 'https://www.ntv.com.tr/gundem.rss', source: 'NTV Gündem', topic: 'general' },
       { url: 'https://www.cumhuriyet.com.tr/rss/son_dakika.xml', source: 'Cumhuriyet', topic: 'general' },
-      { url: 'https://www.bbc.com/turkce/topics/c404v027yd4t/rss', source: 'BBC Türkçe', topic: 'general' },
+      { url: 'https://www.haberturk.com/rss', source: 'Habertürk', topic: 'general' },
+      { url: 'https://www.hurriyet.com.tr/rss/anasayfa', source: 'Hürriyet', topic: 'general' },
+      { url: 'https://www.sabah.com.tr/rss/anasayfa.xml', source: 'Sabah', topic: 'general' },
+      
+      // Teknoloji (10+)
       { url: 'https://www.ntv.com.tr/teknoloji.rss', source: 'NTV Teknoloji', topic: 'technology' },
-      { url: 'https://www.ntv.com.tr/ekonomi.rss', source: 'NTV Ekonomi', topic: 'business' },
-      { url: 'https://www.ntv.com.tr/spor.rss', source: 'NTV Spor', topic: 'sports' },
       { url: 'https://www.webtekno.com/rss.xml', source: 'Webtekno', topic: 'technology' },
       { url: 'https://www.donanimhaber.com/rss', source: 'Donanım Haber', topic: 'technology' },
+      { url: 'https://shiftdelete.net/feed', source: 'ShiftDelete', topic: 'technology' },
+      { url: 'https://www.chip.com.tr/rss/anasayfa.xml', source: 'Chip Online', topic: 'technology' },
+      { url: 'https://www.log.com.tr/feed/', source: 'LOG', topic: 'technology' },
+      { url: 'https://www.technopat.net/feed/', source: 'Technopat', topic: 'technology' },
+      { url: 'https://webrazzi.com/feed/', source: 'Webrazzi', topic: 'technology' },
+      
+      // Ekonomi (10+)
+      { url: 'https://www.ntv.com.tr/ekonomi.rss', source: 'NTV Ekonomi', topic: 'business' },
+      { url: 'https://www.bloomberght.com/rss', source: 'Bloomberg HT', topic: 'business' },
+      { url: 'https://www.dunya.com/rss', source: 'Dünya Gazetesi', topic: 'business' },
+      { url: 'https://www.para.com.tr/rss/ekonomi.xml', source: 'Para', topic: 'business' },
+      { url: 'https://www.haberturk.com/rss/ekonomi', source: 'Habertürk Ekonomi', topic: 'business' },
+      { url: 'https://www.hurriyet.com.tr/rss/ekonomi', source: 'Hürriyet Ekonomi', topic: 'business' },
+      
+      // Spor (10+)
+      { url: 'https://www.ntv.com.tr/spor.rss', source: 'NTV Spor', topic: 'sports' },
+      { url: 'https://www.fanatik.com.tr/rss/anasayfa.xml', source: 'Fanatik', topic: 'sports' },
+      { url: 'https://www.hurriyet.com.tr/rss/spor', source: 'Hürriyet Spor', topic: 'sports' },
+      { url: 'https://www.haberturk.com/rss/spor', source: 'Habertürk Spor', topic: 'sports' },
+      { url: 'https://www.sporx.com/rss/', source: 'SporX', topic: 'sports' },
+      { url: 'https://www.fotomac.com.tr/rss/anasayfa.xml', source: 'Fotomaç', topic: 'sports' },
+      
+      // Bilim (10+)
+      { url: 'https://www.ntv.com.tr/saglik.rss', source: 'NTV Sağlık', topic: 'science' },
+      { url: 'https://evrimagaci.org/rss.xml', source: 'Evrim Ağacı', topic: 'science' },
+      { url: 'https://www.bilimkurgukulubu.com/feed/', source: 'Bilim Kurgu Kulübü', topic: 'science' },
+      { url: 'https://www.uzaydanhaberler.com/feed/', source: 'Uzaydan Haberler', topic: 'science' },
+      
+      // Oyun / Gaming (10+)
+      { url: 'https://www.oyungezer.com.tr/rss.xml', source: 'Oyungezer', topic: 'gaming' },
+      { url: 'https://www.merlininkazani.com/feed/', source: 'Merlin\'in Kazanı', topic: 'gaming' },
+      { url: 'https://multiplayer.com.tr/feed/', source: 'Multiplayer', topic: 'gaming' },
+      { url: 'https://www.espor.gen.tr/feed/', source: 'Espor Gen', topic: 'gaming' },
+      
+      // Eğitim (10+)
+      { url: 'https://www.ntv.com.tr/egitim.rss', source: 'NTV Eğitim', topic: 'education' },
+      { url: 'https://www.egitimsistemi.com/feed/', source: 'Eğitim Sistemi', topic: 'education' },
     ]
   },
   es: {
