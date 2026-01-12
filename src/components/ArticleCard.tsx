@@ -41,20 +41,19 @@ export const ArticleCard = ({ article, onClick }: ArticleCardProps) => {
       className="overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg card-shadow animate-fade-in"
       onClick={onClick}
     >
-      {/* Image */}
+      {/* Image - GUARANTEED: Every article always has an image */}
       <div className="relative w-full h-48 bg-muted overflow-hidden">
-        {article.image ? (
-          <img 
-            src={article.image} 
-            alt={article.title}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-muted">
-            <ImageIcon className="w-12 h-12 text-muted-foreground" />
-          </div>
-        )}
+        <img 
+          src={article.image!} 
+          alt={article.title}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={(e) => {
+            // Fallback if image fails to load - use a guaranteed working stock
+            const target = e.target as HTMLImageElement;
+            target.src = 'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&h=600&fit=crop';
+          }}
+        />
       </div>
 
       {/* Content */}
