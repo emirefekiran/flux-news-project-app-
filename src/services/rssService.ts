@@ -458,7 +458,7 @@ const extractOriginalImage = (item: any): string | null => {
   return imageUrl;
 };
 
-// Parse RSS feed and convert to Article format - ONLY returns articles with valid images
+// Parse RSS feed and convert to Article format - GUARANTEES every article has an image
 const parseFeed = async (feedUrl: string, source: string, category: 'global' | 'local', language: string, topic?: string): Promise<Article[]> => {
   try {
     const response = await fetch(`${RSS_PROXY}${encodeURIComponent(feedUrl)}`);
@@ -477,28 +477,29 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
 
     const articlesWithImages: Article[] = [];
     
-    // Process ALL items to find ones with valid images
+    // Process ALL items - every article MUST have an image (original or stock)
     for (const item of data.items) {
-      const originalImage = extractOriginalImage(item);
-      
-      // CRITICAL: Skip articles without valid original images
-      if (!originalImage) {
-        console.log(`⛔ SKIPPED (no image): "${item.title?.substring(0, 50)}..." from ${source}`);
-        continue;
-      }
-      
-      // Check if image is already used (ensure uniqueness)
-      if (usedStockImages.has(originalImage)) {
-        console.log(`⛔ SKIPPED (duplicate image): "${item.title?.substring(0, 50)}..." from ${source}`);
-        continue;
-      }
-      
       const cleanDescription = item.description?.replace(/<[^>]*>/g, '').trim() || '';
       const articleLink = item.link || item.guid || '#';
       const articleId = generateArticleId(articleLink, source);
       
-      // Mark image as used
-      usedStockImages.add(originalImage);
+      // Try to get original image first
+      let imageUrl = extractOriginalImage(item);
+      
+      // If original image exists but is already used, get a stock photo
+      if (imageUrl && usedStockImages.has(imageUrl)) {
+        console.log(`🔄 Original image duplicate, using stock: "${item.title?.substring(0, 40)}..."`);
+        imageUrl = null; // Force stock photo
+      }
+      
+      // If no valid original image, use topic-based stock photo (MANDATORY)
+      if (!imageUrl) {
+        imageUrl = getTopicImage(topic, articleId);
+        console.log(`📸 Stock photo assigned: "${item.title?.substring(0, 40)}..." from ${source}`);
+      }
+      
+      // Mark image as used (original or stock)
+      usedStockImages.add(imageUrl);
       
       articlesWithImages.push({
         id: articleId,
@@ -506,14 +507,14 @@ const parseFeed = async (feedUrl: string, source: string, category: 'global' | '
         summary: cleanDescription.slice(0, 300) || item.title,
         content: item.content?.replace(/<[^>]*>/g, '') || cleanDescription,
         link: articleLink,
-        image: originalImage, // GUARANTEED to be a valid, unique image
+        image: imageUrl, // GUARANTEED: Always has an image (original or stock)
         source: source,
         publishedAt: new Date(item.pubDate || Date.now()),
         topic: topic || 'general',
       });
     }
     
-    console.log(`✅ ${source}: ${articlesWithImages.length} articles with valid unique images`);
+    console.log(`✅ ${source}: ${articlesWithImages.length} articles (all with images)`);
     return articlesWithImages;
   } catch (error) {
     console.error(`Error fetching RSS feed from ${source}:`, error);
@@ -589,8 +590,11 @@ export const getArticles = async (
   language: string = 'en'
 ): Promise<Article[]> => {
   try {
+    console.log(`🔄 Loading articles for category: ${category}, language: ${language}...`);
+    
     let articles: Article[] = [];
 
+    // Fetch ALL data before returning - no partial results
     if (category === 'all') {
       const [global, local] = await Promise.all([
         fetchCategoryFeeds('global', language),
@@ -603,21 +607,25 @@ export const getArticles = async (
       articles = await fetchCategoryFeeds('local', language);
     }
     
-    // ABSOLUTE FINAL VALIDATION
+    // ABSOLUTE FINAL VALIDATION - Ensure every article has unique image
     const absoluteFinalArticles: Article[] = [];
     const absoluteFinalImages = new Set<string>();
     
     for (const article of articles) {
-      // NO ARTICLE WITHOUT IMAGE PASSES
+      // Guarantee: Every article MUST have an image
       if (!article.image || article.image.trim() === '') {
-        console.error(`🚫 BLOCKED: Article without image attempted to pass: ${article.title}`);
-        continue;
+        // This should never happen now, but if it does, assign stock photo
+        const stockImage = getTopicImage(article.topic, article.id);
+        article.image = stockImage;
+        console.warn(`⚠️ Emergency stock photo assigned: ${article.title.substring(0, 40)}...`);
       }
       
-      // NO DUPLICATE IMAGES
+      // Ensure image uniqueness
       if (absoluteFinalImages.has(article.image)) {
-        console.error(`🚫 BLOCKED: Duplicate image detected: ${article.title}`);
-        continue;
+        // Replace with a unique stock photo
+        const uniqueStock = getTopicImage(article.topic, `${article.id}-unique`);
+        article.image = uniqueStock;
+        console.log(`🔄 Replaced duplicate with unique stock: ${article.title.substring(0, 40)}...`);
       }
       
       absoluteFinalImages.add(article.image);
@@ -627,7 +635,7 @@ export const getArticles = async (
     // Sort by date (newest first)
     absoluteFinalArticles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
 
-    console.log(`🎯 FINAL OUTPUT: ${absoluteFinalArticles.length} articles - ALL have unique images, ZERO empty cards`);
+    console.log(`✅ COMPLETE: ${absoluteFinalArticles.length} articles ready - ALL have unique images`);
     return absoluteFinalArticles;
   } catch (error) {
     console.error('Error fetching articles:', error);

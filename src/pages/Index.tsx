@@ -19,6 +19,7 @@ const Index = () => {
   
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isReady, setIsReady] = useState(false); // NEW: Track when everything is ready
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
@@ -26,12 +27,18 @@ const Index = () => {
 
   const loadArticles = async (tab: "all" | "local" | "global", forceRefresh = false) => {
     setIsLoading(true);
+    setIsReady(false); // Not ready until ALL data is loaded
+    
     try {
       if (forceRefresh) {
         clearArticleCache();
       }
       const currentLang = i18n.language;
+      
+      // Wait for ALL articles to load completely
       const data = await getArticles(tab, currentLang);
+      
+      // Only update state when ALL data is ready
       setArticles(data);
       
       if (data.length === 0) {
@@ -42,6 +49,7 @@ const Index = () => {
       console.error("Error loading articles:", error);
     } finally {
       setIsLoading(false);
+      setIsReady(true); // NOW ready to render
     }
   };
 
@@ -140,7 +148,8 @@ const Index = () => {
 
       {/* Main Content */}
       <main className="container max-w-6xl mx-auto px-4 py-6">
-        {isLoading ? (
+        {/* Show skeletons while loading OR not ready */}
+        {(isLoading || !isReady) ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
               <SkeletonCard key={i} />
