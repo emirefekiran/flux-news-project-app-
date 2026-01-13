@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, LogOut } from "lucide-react";
+import { RefreshCw, LogOut, User } from "lucide-react";
 import { Article, generateSlug } from "@/types/article";
 import { getArticles, clearArticleCache } from "@/services/rssService";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -13,11 +13,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { ProfileEditModal } from "@/components/ProfileEditModal";
 
 const Index = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, refreshProfile } = useAuth();
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,6 +129,26 @@ const Index = () => {
               onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
             />
             <ThemeToggle />
+            
+            {/* Profile Avatar */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsProfileModalOpen(true)}
+              className="h-9 w-9 rounded-full overflow-hidden p-0"
+              title="Profili Düzenle"
+            >
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt="Avatar"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="h-5 w-5" />
+              )}
+            </Button>
+            
             <Button
               variant="ghost"
               size="icon"
@@ -210,6 +232,14 @@ const Index = () => {
           </p>
         </div>
       </footer>
+
+      {/* Profile Edit Modal */}
+      <ProfileEditModal
+        open={isProfileModalOpen}
+        onOpenChange={setIsProfileModalOpen}
+        profile={profile}
+        onProfileUpdated={refreshProfile}
+      />
     </div>
   );
 };
