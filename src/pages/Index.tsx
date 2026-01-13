@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, LogOut } from "lucide-react";
 import { Article, generateSlug } from "@/types/article";
 import { getArticles, clearArticleCache } from "@/services/rssService";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -12,10 +12,12 @@ import { CategoryFilter, TopicCategory } from "@/components/CategoryFilter";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { signOut, profile } = useAuth();
   
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -125,6 +127,19 @@ const Index = () => {
               onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
             />
             <ThemeToggle />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={async () => {
+                await signOut();
+                toast.success("Çıkış yapıldı");
+                navigate("/auth");
+              }}
+              className="h-9 w-9 rounded-full"
+              title="Çıkış Yap"
+            >
+              <LogOut className="h-5 w-5" />
+            </Button>
           </div>
         </div>
       </header>
