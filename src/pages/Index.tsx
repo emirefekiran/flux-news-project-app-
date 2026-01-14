@@ -1,29 +1,29 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, LogOut, User } from "lucide-react";
+import { RefreshCw, Bookmark } from "lucide-react";
 import { Article, generateSlug } from "@/types/article";
 import { getArticles, clearArticleCache } from "@/services/rssService";
-import { ArticleCard } from "@/components/ArticleCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { SearchBar } from "@/components/SearchBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CategoryFilter, TopicCategory } from "@/components/CategoryFilter";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/useAuth";
-import { ProfileEditModal } from "@/components/ProfileEditModal";
+import { AppSidebar } from "@/components/AppSidebar";
+import { useSavedArticles } from "@/hooks/useSavedArticles";
+import { getRelativeTime } from "@/services/rssService";
 
 const Index = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const { signOut, profile, refreshProfile } = useAuth();
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const { isArticleSaved, toggleSaveArticle } = useSavedArticles();
   
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isReady, setIsReady] = useState(false); // NEW: Track when everything is ready
+  const [isReady, setIsReady] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "local" | "global">("all");
@@ -31,18 +31,14 @@ const Index = () => {
 
   const loadArticles = async (tab: "all" | "local" | "global", forceRefresh = false) => {
     setIsLoading(true);
-    setIsReady(false); // Not ready until ALL data is loaded
+    setIsReady(false);
     
     try {
       if (forceRefresh) {
         clearArticleCache();
       }
       const currentLang = i18n.language;
-      
-      // Wait for ALL articles to load completely
       const data = await getArticles(tab, currentLang);
-      
-      // Only update state when ALL data is ready
       setArticles(data);
       
       if (data.length === 0) {
@@ -53,7 +49,7 @@ const Index = () => {
       console.error("Error loading articles:", error);
     } finally {
       setIsLoading(false);
-      setIsReady(true); // NOW ready to render
+      setIsReady(true);
     }
   };
 
@@ -62,18 +58,15 @@ const Index = () => {
     toast.success(t('refresh'));
   };
 
-  // Load articles when tab changes
   useEffect(() => {
     loadArticles(activeTab);
   }, [activeTab]);
 
-  // Auto-refresh every 2 hours
   useEffect(() => {
     const intervalId = setInterval(() => {
-      console.log('Auto-refreshing articles...');
       clearArticleCache();
       loadArticles(activeTab);
-    }, 2 * 60 * 60 * 1000); // 2 hours in milliseconds
+    }, 2 * 60 * 60 * 1000);
 
     return () => clearInterval(intervalId);
   }, [activeTab]);
@@ -81,12 +74,10 @@ const Index = () => {
   const filteredArticles = useMemo(() => {
     let filtered = articles;
 
-    // Filter by category
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(article => article.topic === selectedCategory);
     }
 
-    // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
@@ -105,141 +96,152 @@ const Index = () => {
     navigate(`/article/${slug}`, { state: { article } });
   };
 
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
-        <div className="container max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-            Flux
-          </h1>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleRefresh}
-              disabled={isLoading}
-              className="h-9 w-9 rounded-full"
-            >
-              <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
-            </Button>
-            <SearchBar
-              onSearch={setSearchQuery}
-              isExpanded={isSearchExpanded}
-              onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
-            />
-            <ThemeToggle />
-            
-            {/* Profile Avatar */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsProfileModalOpen(true)}
-              className="h-9 w-9 rounded-full overflow-hidden p-0"
-              title="Profili Düzenle"
-            >
-              {profile?.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt="Avatar"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="h-5 w-5" />
-              )}
-            </Button>
-            
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={async () => {
-                await signOut();
-                toast.success("Çıkış yapıldı");
-                navigate("/auth");
-              }}
-              className="h-9 w-9 rounded-full"
-              title="Çıkış Yap"
-            >
-              <LogOut className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+  const handleBookmark = async (e: React.MouseEvent, article: Article) => {
+    e.stopPropagation();
+    await toggleSaveArticle({
+      id: article.id,
+      title: article.title,
+      source: article.source,
+      image: article.image,
+      url: article.url,
+    });
+  };
 
-      {/* Tabs and Category Filter */}
-      <div className="bg-card border-b border-border">
-        <div className="container max-w-6xl mx-auto px-4 py-3 space-y-3">
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-            <TabsList className="grid w-full max-w-md grid-cols-3">
-              <TabsTrigger value="all">{t('tabs.all')}</TabsTrigger>
-              <TabsTrigger value="local">{t('tabs.local')}</TabsTrigger>
-              <TabsTrigger value="global">{t('tabs.global')}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <CategoryFilter
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-          />
-        </div>
-      </div>
+  return (
+    <div className="min-h-screen bg-background flex w-full">
+      {/* Sidebar */}
+      <AppSidebar />
 
       {/* Main Content */}
-      <main className="container max-w-6xl mx-auto px-4 py-6">
-        {/* Show skeletons while loading OR not ready */}
-        {(isLoading || !isReady) ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
-        ) : filteredArticles.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-lg text-muted-foreground">
-              {searchQuery 
-                ? t('noResults') 
-                : selectedCategory !== 'all' 
-                  ? `${t(`categories.${selectedCategory}`)} ${t('noResults').toLowerCase()}`
-                  : t('noNews')}
-            </p>
-            {selectedCategory !== 'all' && (
-              <Button 
-                variant="outline" 
-                className="mt-4"
-                onClick={() => setSelectedCategory('all')}
+      <div className="flex-1 flex flex-col min-h-screen">
+        {/* Header */}
+        <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
+          <div className="px-6 h-14 flex items-center justify-between">
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              Flux
+            </h1>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleRefresh}
+                disabled={isLoading}
+                className="h-9 w-9 rounded-full"
               >
-                {t('categories.all')}
+                <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
               </Button>
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredArticles.map((article) => (
-              <ArticleCard
-                key={article.id}
-                article={article}
-                onClick={() => handleArticleClick(article)}
+              <SearchBar
+                onSearch={setSearchQuery}
+                isExpanded={isSearchExpanded}
+                onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
               />
-            ))}
+              <ThemeToggle />
+            </div>
           </div>
-        )}
-      </main>
+        </header>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-card/50 py-6 mt-auto">
-        <div className="container max-w-6xl mx-auto px-4 text-center">
-          <p className="text-sm text-muted-foreground">
-            © 2026 Emir Efe Kıran. All Rights Reserved.
-          </p>
+        {/* Tabs and Category Filter */}
+        <div className="bg-card border-b border-border">
+          <div className="px-6 py-3 space-y-3">
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+              <TabsList className="grid w-full max-w-md grid-cols-3">
+                <TabsTrigger value="all">{t('tabs.all')}</TabsTrigger>
+                <TabsTrigger value="local">{t('tabs.local')}</TabsTrigger>
+                <TabsTrigger value="global">{t('tabs.global')}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <CategoryFilter
+              selectedCategory={selectedCategory}
+              onCategoryChange={setSelectedCategory}
+            />
+          </div>
         </div>
-      </footer>
 
-      {/* Profile Edit Modal */}
-      <ProfileEditModal
-        open={isProfileModalOpen}
-        onOpenChange={setIsProfileModalOpen}
-        profile={profile}
-        onProfileUpdated={refreshProfile}
-      />
+        {/* Articles */}
+        <main className="flex-1 px-6 py-6">
+          {(isLoading || !isReady) ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[...Array(6)].map((_, i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
+          ) : filteredArticles.length === 0 ? (
+            <div className="text-center py-16">
+              <p className="text-lg text-muted-foreground">
+                {searchQuery 
+                  ? t('noResults') 
+                  : selectedCategory !== 'all' 
+                    ? `${t(`categories.${selectedCategory}`)} ${t('noResults').toLowerCase()}`
+                    : t('noNews')}
+              </p>
+              {selectedCategory !== 'all' && (
+                <Button 
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => setSelectedCategory('all')}
+                >
+                  {t('categories.all')}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredArticles.map((article) => (
+                <Card 
+                  key={article.id}
+                  className="overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg card-shadow"
+                  onClick={() => handleArticleClick(article)}
+                >
+                  <div className="relative w-full h-48 bg-muted overflow-hidden">
+                    <img 
+                      src={article.image!} 
+                      alt={article.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src = 'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&h=600&fit=crop';
+                      }}
+                    />
+                  </div>
+                  <div className="p-4 space-y-3">
+                    <h3 className="font-bold text-lg leading-tight line-clamp-2 text-card-foreground">
+                      {article.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+                      {article.summary}
+                    </p>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
+                      <span className="font-medium">{article.source}</span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={(e) => handleBookmark(e, article)}
+                          className="flex items-center gap-1 transition-colors hover:text-primary"
+                          aria-label={isArticleSaved(article.id) ? "Kayıttan kaldır" : "Kaydet"}
+                        >
+                          <Bookmark 
+                            className={`w-4 h-4 transition-all ${isArticleSaved(article.id) ? 'fill-primary text-primary' : ''}`}
+                          />
+                        </button>
+                        <span>{getRelativeTime(article.publishedAt)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </main>
+
+        {/* Footer */}
+        <footer className="border-t border-border bg-card/50 py-6 mt-auto">
+          <div className="px-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              © 2026 Emir Efe Kıran. All Rights Reserved.
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 };

@@ -33,7 +33,7 @@ const AuthPage = () => {
     if (!avatarFile) return null;
     
     const fileExt = avatarFile.name.split('.').pop();
-    const fileName = `${userId}.${fileExt}`;
+    const fileName = `${userId}-${Date.now()}.${fileExt}`;
     const filePath = `${userId}/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
@@ -67,11 +67,17 @@ const AuthPage = () => {
         return;
       }
 
-      // Use the user_id to construct the fake email
-      const fakeEmail = `${profiles[0].user_id}@flux.local`;
+      const profile = profiles[0];
+      
+      // Use the stored email from the profile
+      if (!profile.email) {
+        toast.error("Hesap verisi eksik. Lütfen yeniden kayıt olun.");
+        setIsLoading(false);
+        return;
+      }
 
       const { error } = await supabase.auth.signInWithPassword({
-        email: fakeEmail,
+        email: profile.email,
         password: password
       });
 
@@ -113,7 +119,7 @@ const AuthPage = () => {
         return;
       }
 
-      // Create a fake email using username
+      // Create a consistent fake email using username + timestamp
       const fakeEmail = `${username.toLowerCase().replace(/[^a-z0-9]/g, '')}${Date.now()}@flux.local`;
 
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
@@ -136,13 +142,14 @@ const AuthPage = () => {
         avatarUrl = await uploadAvatar(authData.user.id);
       }
 
-      // Create profile
+      // Create profile with email stored
       const { error: profileError } = await supabase
         .from('profiles')
         .insert({
           user_id: authData.user.id,
           username: username.toLowerCase(),
-          avatar_url: avatarUrl
+          avatar_url: avatarUrl,
+          email: fakeEmail  // Store the email for login
         });
 
       if (profileError) {
@@ -293,13 +300,6 @@ const AuthPage = () => {
             )}
           </Button>
         </form>
-
-        {/* Login extras */}
-        {activeTab === "login" && (
-          <p className="text-center text-sm text-muted-foreground mt-5">
-            Şifrenizi mi unuttunuz?
-          </p>
-        )}
 
         {/* Signup footer */}
         {activeTab === "signup" && (
