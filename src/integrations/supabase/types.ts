@@ -78,6 +78,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          email: string | null
           id: string
           updated_at: string
           user_id: string
@@ -86,6 +87,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          email?: string | null
           id?: string
           updated_at?: string
           user_id: string
@@ -94,6 +96,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          email?: string | null
           id?: string
           updated_at?: string
           user_id?: string
@@ -131,6 +134,39 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_articles: {
+        Row: {
+          article_id: string
+          article_image: string | null
+          article_source: string | null
+          article_title: string
+          article_url: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          article_id: string
+          article_image?: string | null
+          article_source?: string | null
+          article_title: string
+          article_url?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          article_id?: string
+          article_image?: string | null
+          article_source?: string | null
+          article_title?: string
+          article_url?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -144,6 +180,7 @@ export type Database = {
         Args: { check_username: string }
         Returns: {
           avatar_url: string
+          email: string
           user_id: string
           username: string
         }[]
