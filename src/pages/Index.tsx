@@ -102,8 +102,8 @@ const Index = () => {
       id: article.id,
       title: article.title,
       source: article.source,
-      image: article.image,
-      url: article.url,
+      image: article.image || undefined,
+      url: article.link,
     });
   };
 
