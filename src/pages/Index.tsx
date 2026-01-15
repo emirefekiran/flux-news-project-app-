@@ -116,7 +116,7 @@ const Index = () => {
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Header */}
         <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
-          <div className="px-6 h-14 flex items-center justify-between">
+          <div className="px-6 md:px-6 pl-16 md:pl-6 h-14 flex items-center justify-between">
             <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
               Flux
             </h1>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
@@ -16,10 +16,18 @@ import {
   ChevronDown,
   ChevronRight,
   X,
+  Menu,
+  Search,
+  Bold,
+  Italic,
+  List,
+  CheckSquare,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useSavedArticles } from "@/hooks/useSavedArticles";
+import { useEventReminders } from "@/hooks/useEventReminders";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,6 +45,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -61,10 +74,18 @@ interface Event {
   icon: string | null;
 }
 
-export const AppSidebar = () => {
+const SidebarContent = ({ 
+  onClose,
+  highlightedEventId,
+  setHighlightedEventId
+}: { 
+  onClose?: () => void;
+  highlightedEventId: string | null;
+  setHighlightedEventId: (id: string | null) => void;
+}) => {
   const navigate = useNavigate();
   const { user, profile, signOut, refreshProfile } = useAuth();
-  const { savedArticles, isArticleSaved, unsaveArticle } = useSavedArticles();
+  const { savedArticles, unsaveArticle } = useSavedArticles();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Section states
@@ -77,14 +98,17 @@ export const AppSidebar = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [noteSearchQuery, setNoteSearchQuery] = useState("");
 
   // Modal states
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [isNoteExpandedOpen, setIsNoteExpandedOpen] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [expandedNote, setExpandedNote] = useState<Note | null>(null);
 
   // Form states
   const [newUsername, setNewUsername] = useState(profile?.username || "");
@@ -97,6 +121,26 @@ export const AppSidebar = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  // Auto-save state
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"saved" | "saving" | "unsaved">("saved");
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Event reminder callback
+  const handleEventReminderClick = useCallback((eventId: string) => {
+    setEventsOpen(true);
+    setHighlightedEventId(eventId);
+    // Find the event and set the correct date
+    const event = events.find(e => e.id === eventId);
+    if (event?.event_date) {
+      setSelectedDate(new Date(event.event_date));
+    }
+    // Clear highlight after 3 seconds
+    setTimeout(() => setHighlightedEventId(null), 3000);
+  }, [events, setHighlightedEventId]);
+
+  // Use event reminders hook
+  useEventReminders(events, handleEventReminderClick);
 
   // Fetch notes and events
   useEffect(() => {
@@ -113,6 +157,42 @@ export const AppSidebar = () => {
       setAvatarPreview(profile.avatar_url);
     }
   }, [profile]);
+
+  // Auto-save for expanded note
+  useEffect(() => {
+    if (!expandedNote || !isNoteExpandedOpen) return;
+
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    if (noteTitle !== expandedNote.title || noteContent !== (expandedNote.content || "")) {
+      setAutoSaveStatus("unsaved");
+      autoSaveTimerRef.current = setTimeout(async () => {
+        setAutoSaveStatus("saving");
+        try {
+          const { error } = await supabase
+            .from("notes")
+            .update({ title: noteTitle, content: noteContent })
+            .eq("id", expandedNote.id);
+
+          if (!error) {
+            setAutoSaveStatus("saved");
+            setExpandedNote({ ...expandedNote, title: noteTitle, content: noteContent });
+            await fetchNotes();
+          }
+        } catch (error) {
+          console.error("Auto-save error:", error);
+        }
+      }, 2000);
+    }
+
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, [noteTitle, noteContent, expandedNote, isNoteExpandedOpen]);
 
   const fetchNotes = async () => {
     if (!user) return;
@@ -317,6 +397,46 @@ export const AppSidebar = () => {
     }
   };
 
+  // Open note in expanded view
+  const handleExpandNote = (note: Note) => {
+    setExpandedNote(note);
+    setNoteTitle(note.title);
+    setNoteContent(note.content || "");
+    setAutoSaveStatus("saved");
+    setIsNoteExpandedOpen(true);
+  };
+
+  // Apply text formatting
+  const applyFormat = (format: string) => {
+    const textarea = document.getElementById("note-content-textarea") as HTMLTextAreaElement;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = noteContent.substring(start, end);
+
+    let formattedText = "";
+    switch (format) {
+      case "bold":
+        formattedText = `**${selectedText}**`;
+        break;
+      case "italic":
+        formattedText = `*${selectedText}*`;
+        break;
+      case "list":
+        formattedText = `\n- ${selectedText}`;
+        break;
+      case "checkbox":
+        formattedText = `\n- [ ] ${selectedText}`;
+        break;
+      default:
+        formattedText = selectedText;
+    }
+
+    const newContent = noteContent.substring(0, start) + formattedText + noteContent.substring(end);
+    setNoteContent(newContent);
+  };
+
   // Event operations
   const handleSaveEvent = async () => {
     if (!user || !eventTitle.trim() || !eventTime.trim()) {
@@ -379,6 +499,7 @@ export const AppSidebar = () => {
     await signOut();
     toast.success("Çıkış yapıldı");
     navigate("/auth");
+    onClose?.();
   };
 
   // Filter events for selected date
@@ -386,8 +507,24 @@ export const AppSidebar = () => {
     (e) => e.event_date === selectedDate.toISOString().split("T")[0]
   );
 
+  // Filter notes by search
+  const filteredNotes = notes.filter(
+    (note) =>
+      note.title.toLowerCase().includes(noteSearchQuery.toLowerCase()) ||
+      (note.content && note.content.toLowerCase().includes(noteSearchQuery.toLowerCase()))
+  );
+
+  if (!user) {
+    return (
+      <div className="p-4 flex flex-col items-center justify-center h-full">
+        <p className="text-muted-foreground text-sm mb-4">Giriş yapın</p>
+        <Button onClick={() => navigate("/auth")}>Giriş Yap</Button>
+      </div>
+    );
+  }
+
   return (
-    <aside className="w-72 h-screen bg-card border-r border-border flex flex-col">
+    <>
       <ScrollArea className="flex-1">
         <div className="p-4 space-y-4">
           {/* Profile Section */}
@@ -459,22 +596,43 @@ export const AppSidebar = () => {
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
-            <CollapsibleContent className="mt-2 space-y-1">
-              {notes.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-2 py-1">Henüz not yok</p>
+            <CollapsibleContent className="mt-2 space-y-2">
+              {/* Note Search */}
+              <div className="relative">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
+                <Input
+                  value={noteSearchQuery}
+                  onChange={(e) => setNoteSearchQuery(e.target.value)}
+                  placeholder="Not ara..."
+                  className="h-7 text-xs pl-7 bg-muted/50 border-0"
+                />
+              </div>
+              {filteredNotes.length === 0 ? (
+                <p className="text-xs text-muted-foreground px-2 py-1">
+                  {noteSearchQuery ? "Sonuç bulunamadı" : "Henüz not yok"}
+                </p>
               ) : (
-                notes.map((note) => (
+                filteredNotes.map((note) => (
                   <div
                     key={note.id}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 group"
+                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 group cursor-pointer"
+                    onClick={() => handleExpandNote(note)}
                   >
-                    <span className="text-sm truncate flex-1">{note.title}</span>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm truncate block">{note.title}</span>
+                      {note.content && (
+                        <span className="text-xs text-muted-foreground truncate block">
+                          {note.content.substring(0, 40)}...
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setEditingNote(note);
                           setNoteTitle(note.title);
                           setNoteContent(note.content || "");
@@ -487,7 +645,10 @@ export const AppSidebar = () => {
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 text-destructive"
-                        onClick={() => handleDeleteNote(note.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteNote(note.id);
+                        }}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -555,13 +716,17 @@ export const AppSidebar = () => {
                 selectedDateEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 group"
+                    className={`flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 group transition-all ${
+                      highlightedEventId === event.id 
+                        ? "bg-primary/20 ring-2 ring-primary animate-pulse" 
+                        : ""
+                    }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">{event.event_time}</span>
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-xs text-muted-foreground flex-shrink-0">{event.event_time}</span>
                       <span className="text-sm truncate">{event.title}</span>
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -628,7 +793,7 @@ export const AppSidebar = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         unsaveArticle(article.article_id);
@@ -646,9 +811,9 @@ export const AppSidebar = () => {
 
       {/* Profile Edit Modal */}
       <Dialog open={isProfileModalOpen} onOpenChange={setIsProfileModalOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Profili Düzenle</DialogTitle>
+            <DialogTitle className="text-center">Profili Düzenle</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="flex justify-center">
@@ -665,8 +830,9 @@ export const AppSidebar = () => {
                     </div>
                   )}
                 </div>
-                <div className="absolute bottom-0 right-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                  <Camera className="w-4 h-4 text-primary-foreground" />
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 px-3 py-1 bg-primary text-primary-foreground text-xs rounded-full flex items-center gap-1">
+                  <Camera className="w-3 h-3" />
+                  Değiştir
                 </div>
                 <input
                   ref={fileInputRef}
@@ -677,15 +843,44 @@ export const AppSidebar = () => {
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Kullanıcı Adı</label>
-              <Input
-                value={newUsername}
-                onChange={(e) => setNewUsername(e.target.value)}
-                placeholder="Kullanıcı adı"
-              />
+            
+            <div className="space-y-3 mt-8">
+              <div 
+                className="flex items-center justify-between p-3 rounded-xl bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                onClick={() => {
+                  const input = document.getElementById("username-input");
+                  input?.focus();
+                }}
+              >
+                <span className="text-sm font-medium">Ad</span>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="username-input"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    className="h-auto p-0 border-0 bg-transparent text-right text-sm text-muted-foreground focus-visible:ring-0 w-32"
+                    placeholder="Ad Ayarla"
+                  />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </div>
+
+              <div 
+                className="flex items-center justify-between p-3 rounded-xl bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                onClick={() => {
+                  setIsProfileModalOpen(false);
+                  setIsPasswordModalOpen(true);
+                }}
+              >
+                <span className="text-sm font-medium">Şifre</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Şifreyi Değiştir</span>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </div>
             </div>
-            <div className="flex gap-3">
+
+            <div className="flex gap-3 mt-6">
               <Button variant="outline" className="flex-1" onClick={() => setIsProfileModalOpen(false)}>
                 İptal
               </Button>
@@ -770,6 +965,57 @@ export const AppSidebar = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Expanded Note Modal */}
+      <Dialog open={isNoteExpandedOpen} onOpenChange={setIsNoteExpandedOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <Input
+                value={noteTitle}
+                onChange={(e) => setNoteTitle(e.target.value)}
+                className="text-lg font-semibold border-0 p-0 focus-visible:ring-0 bg-transparent"
+                placeholder="Not başlığı"
+              />
+              <span className={`text-xs px-2 py-1 rounded-full ${
+                autoSaveStatus === "saved" 
+                  ? "bg-green-500/20 text-green-600" 
+                  : autoSaveStatus === "saving" 
+                    ? "bg-yellow-500/20 text-yellow-600"
+                    : "bg-muted text-muted-foreground"
+              }`}>
+                {autoSaveStatus === "saved" ? "Kaydedildi" : autoSaveStatus === "saving" ? "Kaydediliyor..." : "Kaydedilmedi"}
+              </span>
+            </div>
+          </DialogHeader>
+          
+          {/* Formatting Toolbar */}
+          <div className="flex items-center gap-1 py-2 border-b border-border">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormat("bold")}>
+              <Bold className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormat("italic")}>
+              <Italic className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormat("list")}>
+              <List className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormat("checkbox")}>
+              <CheckSquare className="h-4 w-4" />
+            </Button>
+          </div>
+          
+          <div className="flex-1 overflow-hidden">
+            <Textarea
+              id="note-content-textarea"
+              value={noteContent}
+              onChange={(e) => setNoteContent(e.target.value)}
+              placeholder="Notunuzu buraya yazın..."
+              className="h-full min-h-[300px] resize-none border-0 focus-visible:ring-0"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Event Modal */}
       <Dialog open={isEventModalOpen} onOpenChange={setIsEventModalOpen}>
         <DialogContent>
@@ -810,6 +1056,47 @@ export const AppSidebar = () => {
           </div>
         </DialogContent>
       </Dialog>
+    </>
+  );
+};
+
+export const AppSidebar = () => {
+  const isMobile = useIsMobile();
+  const [isOpen, setIsOpen] = useState(false);
+  const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null);
+
+  if (isMobile) {
+    return (
+      <>
+        {/* Mobile Menu Button */}
+        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="fixed top-3 left-3 z-50 h-10 w-10 rounded-full bg-card shadow-md border border-border"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-80 p-0 flex flex-col">
+            <SidebarContent 
+              onClose={() => setIsOpen(false)} 
+              highlightedEventId={highlightedEventId}
+              setHighlightedEventId={setHighlightedEventId}
+            />
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+
+  return (
+    <aside className="w-72 h-screen bg-card border-r border-border flex flex-col sticky top-0">
+      <SidebarContent 
+        highlightedEventId={highlightedEventId}
+        setHighlightedEventId={setHighlightedEventId}
+      />
     </aside>
   );
 };
