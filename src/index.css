@@ -81,8 +81,23 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
-  body {
+  html, body {
     @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: hidden !important;
+    max-width: 100vw;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Disable horizontal scroll completely */
+  html {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
   }
 
   /* Theme transition animation - fast and smooth */

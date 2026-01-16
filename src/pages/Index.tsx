@@ -15,11 +15,13 @@ import { toast } from "sonner";
 import { AppSidebar } from "@/components/AppSidebar";
 import { useSavedArticles } from "@/hooks/useSavedArticles";
 import { getRelativeTime } from "@/services/rssService";
+import { useLanguage } from "@/hooks/useLanguage";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { isArticleSaved, toggleSaveArticle } = useSavedArticles();
+  const { currentLanguage } = useLanguage();
   
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,8 +39,7 @@ const Index = () => {
       if (forceRefresh) {
         clearArticleCache();
       }
-      const currentLang = i18n.language;
-      const data = await getArticles(tab, currentLang);
+      const data = await getArticles(tab, currentLanguage);
       setArticles(data);
       
       if (data.length === 0) {
@@ -58,9 +59,10 @@ const Index = () => {
     toast.success(t('refresh'));
   };
 
+  // Reload when language or tab changes
   useEffect(() => {
     loadArticles(activeTab);
-  }, [activeTab]);
+  }, [activeTab, currentLanguage]);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
@@ -69,7 +71,7 @@ const Index = () => {
     }, 2 * 60 * 60 * 1000);
 
     return () => clearInterval(intervalId);
-  }, [activeTab]);
+  }, [activeTab, currentLanguage]);
 
   const filteredArticles = useMemo(() => {
     let filtered = articles;
@@ -108,15 +110,15 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex w-full">
+    <div className="min-h-screen bg-background flex w-full overflow-x-hidden">
       {/* Sidebar */}
       <AppSidebar />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col min-h-screen w-full overflow-x-hidden">
         {/* Header */}
         <header className="sticky top-0 z-10 bg-card/80 backdrop-blur-lg border-b border-border">
-          <div className="px-6 md:px-6 pl-16 md:pl-6 h-14 flex items-center justify-between">
+          <div className="px-4 md:px-6 pl-16 md:pl-6 h-14 flex items-center justify-between">
             <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
               Flux
             </h1>
@@ -142,7 +144,7 @@ const Index = () => {
 
         {/* Tabs and Category Filter */}
         <div className="bg-card border-b border-border">
-          <div className="px-6 py-3 space-y-3">
+          <div className="px-4 md:px-6 py-3 space-y-3">
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
               <TabsList className="grid w-full max-w-md grid-cols-3">
                 <TabsTrigger value="all">{t('tabs.all')}</TabsTrigger>
@@ -158,9 +160,9 @@ const Index = () => {
         </div>
 
         {/* Articles */}
-        <main className="flex-1 px-6 py-6">
+        <main className="flex-1 px-4 md:px-6 py-6 overflow-x-hidden">
           {(isLoading || !isReady) ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {[...Array(6)].map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
@@ -185,11 +187,11 @@ const Index = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {filteredArticles.map((article) => (
                 <Card 
                   key={article.id}
-                  className="overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg card-shadow"
+                  className="overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg card-shadow w-full"
                   onClick={() => handleArticleClick(article)}
                 >
                   <div className="relative w-full h-48 bg-muted overflow-hidden">
@@ -205,15 +207,15 @@ const Index = () => {
                     />
                   </div>
                   <div className="p-4 space-y-3">
-                    <h3 className="font-bold text-lg leading-tight line-clamp-2 text-card-foreground">
+                    <h3 className="font-bold text-lg leading-tight line-clamp-2 text-card-foreground break-words">
                       {article.title}
                     </h3>
-                    <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+                    <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed break-words">
                       {article.summary}
                     </p>
                     <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
-                      <span className="font-medium">{article.source}</span>
-                      <div className="flex items-center gap-3">
+                      <span className="font-medium truncate max-w-[120px]">{article.source}</span>
+                      <div className="flex items-center gap-3 flex-shrink-0">
                         <button
                           onClick={(e) => handleBookmark(e, article)}
                           className="flex items-center gap-1 transition-colors hover:text-primary"
@@ -235,7 +237,7 @@ const Index = () => {
 
         {/* Footer */}
         <footer className="border-t border-border bg-card/50 py-6 mt-auto">
-          <div className="px-6 text-center">
+          <div className="px-4 md:px-6 text-center">
             <p className="text-sm text-muted-foreground">
               © 2026 Emir Efe Kıran. All Rights Reserved.
             </p>

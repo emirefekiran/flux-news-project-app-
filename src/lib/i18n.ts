@@ -13,7 +13,7 @@ const resources = {
       categories: {
         all: 'All',
         technology: 'Technology',
-        business: 'Business',
+        business: 'Economy',
         sports: 'Sports',
         gaming: 'Gaming',
         science: 'Science',
@@ -64,6 +64,16 @@ const resources = {
         local: 'España',
         global: 'Mundo'
       },
+      categories: {
+        all: 'Todos',
+        technology: 'Tecnología',
+        business: 'Economía',
+        sports: 'Deportes',
+        gaming: 'Videojuegos',
+        science: 'Ciencia',
+        education: 'Educación',
+        general: 'General'
+      },
       search: {
         placeholder: 'Buscar noticias...'
       },
@@ -81,6 +91,16 @@ const resources = {
         local: 'France',
         global: 'Monde'
       },
+      categories: {
+        all: 'Tout',
+        technology: 'Technologie',
+        business: 'Économie',
+        sports: 'Sports',
+        gaming: 'Jeux vidéo',
+        science: 'Science',
+        education: 'Éducation',
+        general: 'Général'
+      },
       search: {
         placeholder: 'Rechercher des nouvelles...'
       },
@@ -91,12 +111,49 @@ const resources = {
       refresh: 'Actualiser'
     }
   },
+  de: {
+    translation: {
+      tabs: {
+        all: 'Alle',
+        local: 'Deutschland',
+        global: 'Welt'
+      },
+      categories: {
+        all: 'Alle',
+        technology: 'Technologie',
+        business: 'Wirtschaft',
+        sports: 'Sport',
+        gaming: 'Spiele',
+        science: 'Wissenschaft',
+        education: 'Bildung',
+        general: 'Allgemein'
+      },
+      search: {
+        placeholder: 'Nachrichten suchen...'
+      },
+      loading: 'Nachrichten werden geladen...',
+      noResults: 'Keine Ergebnisse gefunden',
+      noNews: 'Noch keine Nachrichten',
+      loadMore: 'Mehr Nachrichten laden...',
+      refresh: 'Aktualisieren'
+    }
+  },
   ar: {
     translation: {
       tabs: {
         all: 'الكل',
         local: 'محلي',
         global: 'عالمي'
+      },
+      categories: {
+        all: 'الكل',
+        technology: 'تكنولوجيا',
+        business: 'اقتصاد',
+        sports: 'رياضة',
+        gaming: 'ألعاب',
+        science: 'علوم',
+        education: 'تعليم',
+        general: 'عام'
       },
       search: {
         placeholder: 'ابحث عن الأخبار...'
@@ -108,29 +165,22 @@ const resources = {
       refresh: 'تحديث'
     }
   },
-  zh: {
-    translation: {
-      tabs: {
-        all: '全部',
-        local: '本地',
-        global: '全球'
-      },
-      search: {
-        placeholder: '搜索新闻...'
-      },
-      loading: '正在加载新闻...',
-      noResults: '未找到结果',
-      noNews: '暂无新闻',
-      loadMore: '加载更多新闻...',
-      refresh: '刷新'
-    }
-  },
   ru: {
     translation: {
       tabs: {
         all: 'Все',
         local: 'Россия',
         global: 'Мир'
+      },
+      categories: {
+        all: 'Все',
+        technology: 'Технологии',
+        business: 'Экономика',
+        sports: 'Спорт',
+        gaming: 'Игры',
+        science: 'Наука',
+        education: 'Образование',
+        general: 'Общее'
       },
       search: {
         placeholder: 'Поиск новостей...'
@@ -142,12 +192,103 @@ const resources = {
       refresh: 'Обновить'
     }
   },
+  pt: {
+    translation: {
+      tabs: {
+        all: 'Todos',
+        local: 'Brasil',
+        global: 'Mundo'
+      },
+      categories: {
+        all: 'Todos',
+        technology: 'Tecnologia',
+        business: 'Economia',
+        sports: 'Esportes',
+        gaming: 'Jogos',
+        science: 'Ciência',
+        education: 'Educação',
+        general: 'Geral'
+      },
+      search: {
+        placeholder: 'Pesquisar notícias...'
+      },
+      loading: 'Carregando notícias...',
+      noResults: 'Nenhum resultado encontrado',
+      noNews: 'Ainda não há notícias',
+      loadMore: 'Carregando mais notícias...',
+      refresh: 'Atualizar'
+    }
+  },
+  it: {
+    translation: {
+      tabs: {
+        all: 'Tutti',
+        local: 'Italia',
+        global: 'Mondo'
+      },
+      categories: {
+        all: 'Tutti',
+        technology: 'Tecnologia',
+        business: 'Economia',
+        sports: 'Sport',
+        gaming: 'Videogiochi',
+        science: 'Scienza',
+        education: 'Istruzione',
+        general: 'Generale'
+      },
+      search: {
+        placeholder: 'Cerca notizie...'
+      },
+      loading: 'Caricamento notizie...',
+      noResults: 'Nessun risultato trovato',
+      noNews: 'Ancora nessuna notizia',
+      loadMore: 'Caricamento altre notizie...',
+      refresh: 'Aggiorna'
+    }
+  },
+  zh: {
+    translation: {
+      tabs: {
+        all: '全部',
+        local: '本地',
+        global: '全球'
+      },
+      categories: {
+        all: '全部',
+        technology: '科技',
+        business: '经济',
+        sports: '体育',
+        gaming: '游戏',
+        science: '科学',
+        education: '教育',
+        general: '综合'
+      },
+      search: {
+        placeholder: '搜索新闻...'
+      },
+      loading: '正在加载新闻...',
+      noResults: '未找到结果',
+      noNews: '暂无新闻',
+      loadMore: '加载更多新闻...',
+      refresh: '刷新'
+    }
+  },
   hi: {
     translation: {
       tabs: {
         all: 'सभी',
         local: 'भारत',
         global: 'विश्व'
+      },
+      categories: {
+        all: 'सभी',
+        technology: 'प्रौद्योगिकी',
+        business: 'अर्थव्यवस्था',
+        sports: 'खेल',
+        gaming: 'गेमिंग',
+        science: 'विज्ञान',
+        education: 'शिक्षा',
+        general: 'सामान्य'
       },
       search: {
         placeholder: 'समाचार खोजें...'
@@ -166,7 +307,7 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'en',
+    fallbackLng: 'tr',
     interpolation: {
       escapeValue: false
     },
