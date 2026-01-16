@@ -22,12 +22,14 @@ import {
   Italic,
   List,
   CheckSquare,
+  Globe,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useSavedArticles } from "@/hooks/useSavedArticles";
 import { useEventReminders } from "@/hooks/useEventReminders";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useLanguage, SUPPORTED_LANGUAGES } from "@/hooks/useLanguage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,8 +57,16 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
+import { RichTextRenderer } from "@/components/RichTextRenderer";
 
 interface Note {
   id: string;

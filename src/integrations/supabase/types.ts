@@ -80,6 +80,8 @@ export type Database = {
           created_at: string
           email: string | null
           id: string
+          preferred_language: string | null
+          recovery_key_hash: string | null
           updated_at: string
           user_id: string
           username: string
@@ -89,6 +91,8 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          preferred_language?: string | null
+          recovery_key_hash?: string | null
           updated_at?: string
           user_id: string
           username: string
@@ -98,6 +102,8 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          preferred_language?: string | null
+          recovery_key_hash?: string | null
           updated_at?: string
           user_id?: string
           username?: string
