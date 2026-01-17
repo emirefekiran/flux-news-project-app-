@@ -100,6 +100,27 @@ All colors MUST be HSL.
     touch-action: pan-y;
   }
 
+  /* CRITICAL: Force word-break on all text to prevent overflow */
+  * {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  /* Specific sidebar and content containers */
+  aside, [data-sidebar], .sidebar, [class*="Sheet"], [class*="Dialog"] {
+    word-break: break-all !important;
+    overflow-wrap: anywhere !important;
+    hyphens: auto !important;
+    -webkit-hyphens: auto !important;
+    -ms-hyphens: auto !important;
+  }
+
+  /* Ensure images scale down properly */
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
   /* Theme transition animation - fast and smooth */
   html.theme-transition,
   html.theme-transition *,

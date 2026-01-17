@@ -22,15 +22,22 @@ export const SUPPORTED_LANGUAGES: Language[] = [
   { code: 'it', name: 'Italian', nativeName: 'Italiano', flag: '🇮🇹' },
 ];
 
+// Detect browser language
+const detectBrowserLanguage = (): string => {
+  const browserLang = navigator.language.split('-')[0];
+  const supported = SUPPORTED_LANGUAGES.find(l => l.code === browserLang);
+  return supported ? browserLang : 'en'; // Default to English if not supported
+};
+
 export const useLanguage = () => {
   const { i18n } = useTranslation();
   const { user, profile } = useAuth();
-  const [currentLanguage, setCurrentLanguage] = useState<string>('tr');
+  const [currentLanguage, setCurrentLanguage] = useState<string>(() => detectBrowserLanguage());
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load saved language from profile on mount
+  // Load saved language from profile on mount, or auto-detect for first-time users
   useEffect(() => {
-    const loadSavedLanguage = async () => {
+    const loadOrDetectLanguage = async () => {
       if (user) {
         const { data } = await supabase
           .from('profiles')
@@ -39,13 +46,30 @@ export const useLanguage = () => {
           .maybeSingle();
         
         if (data?.preferred_language) {
+          // User has saved preference
           setCurrentLanguage(data.preferred_language);
           i18n.changeLanguage(data.preferred_language);
+        } else {
+          // First-time user - auto-detect and save
+          const detectedLang = detectBrowserLanguage();
+          setCurrentLanguage(detectedLang);
+          i18n.changeLanguage(detectedLang);
+          
+          // Save detected language to profile
+          await supabase
+            .from('profiles')
+            .update({ preferred_language: detectedLang })
+            .eq('user_id', user.id);
         }
+      } else {
+        // Not logged in - use browser detection
+        const detectedLang = detectBrowserLanguage();
+        setCurrentLanguage(detectedLang);
+        i18n.changeLanguage(detectedLang);
       }
     };
     
-    loadSavedLanguage();
+    loadOrDetectLanguage();
   }, [user, i18n]);
 
   const changeLanguage = useCallback(async (langCode: string) => {

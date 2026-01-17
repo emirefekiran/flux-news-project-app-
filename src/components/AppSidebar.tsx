@@ -96,6 +96,7 @@ const SidebarContent = ({
   const navigate = useNavigate();
   const { user, profile, signOut, refreshProfile } = useAuth();
   const { savedArticles, unsaveArticle } = useSavedArticles();
+  const { currentLanguage, changeLanguage, languages } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Section states
@@ -131,6 +132,7 @@ const SidebarContent = ({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState(currentLanguage);
 
   // Auto-save state
   const [autoSaveStatus, setAutoSaveStatus] = useState<"saved" | "saving" | "unsaved">("saved");
@@ -167,6 +169,11 @@ const SidebarContent = ({
       setAvatarPreview(profile.avatar_url);
     }
   }, [profile]);
+
+  // Update selected language when currentLanguage changes
+  useEffect(() => {
+    setSelectedLanguage(currentLanguage);
+  }, [currentLanguage]);
 
   // Auto-save for expanded note
   useEffect(() => {
@@ -263,13 +270,13 @@ const SidebarContent = ({
     return data.publicUrl;
   };
 
-  // Save profile (username and/or avatar independently)
+  // Save profile (username, avatar, and language independently)
   const handleSaveProfile = async () => {
     if (!user || !profile) return;
 
     setIsLoading(true);
     try {
-      const updates: { username?: string; avatar_url?: string | null } = {};
+      const updates: { username?: string; avatar_url?: string | null; preferred_language?: string } = {};
 
       // Only check username if it changed
       if (newUsername.toLowerCase() !== profile.username.toLowerCase()) {
@@ -293,6 +300,11 @@ const SidebarContent = ({
         }
       }
 
+      // Update language if changed
+      if (selectedLanguage !== currentLanguage) {
+        updates.preferred_language = selectedLanguage;
+      }
+
       if (Object.keys(updates).length === 0) {
         toast.info("Değişiklik yapılmadı");
         setIsLoading(false);
@@ -308,6 +320,11 @@ const SidebarContent = ({
         console.error("Profile update error:", error);
         toast.error("Profil güncellenemedi");
         return;
+      }
+
+      // If language was updated, also update i18n
+      if (updates.preferred_language) {
+        await changeLanguage(updates.preferred_language);
       }
 
       toast.success("Profil güncellendi!");
@@ -789,15 +806,25 @@ const SidebarContent = ({
                 savedArticles.map((article) => (
                   <div
                     key={article.id}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 group cursor-pointer"
+                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 group cursor-pointer break-all"
                     onClick={() => {
-                      if (article.article_url) {
-                        window.open(article.article_url, "_blank");
-                      }
+                      // Navigate to article detail page with article data
+                      navigate(`/article/${article.article_id}`, {
+                        state: {
+                          article: {
+                            id: article.article_id,
+                            title: article.article_title,
+                            source: article.article_source,
+                            image: article.article_image,
+                            link: article.article_url,
+                          }
+                        }
+                      });
+                      onClose?.();
                     }}
                   >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm truncate">{article.article_title}</p>
+                    <div className="flex-1 min-w-0 break-words">
+                      <p className="text-sm break-words" style={{ wordBreak: 'break-all', overflowWrap: 'anywhere' }}>{article.article_title}</p>
                       <p className="text-xs text-muted-foreground">{article.article_source}</p>
                     </div>
                     <Button
@@ -873,6 +900,34 @@ const SidebarContent = ({
                   />
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </div>
+              </div>
+
+              {/* Language Selector */}
+              <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                <div className="flex items-center gap-2">
+                  <Globe className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Dil</span>
+                </div>
+                <Select
+                  value={selectedLanguage}
+                  onValueChange={setSelectedLanguage}
+                >
+                  <SelectTrigger className="w-40 h-8 border-0 bg-transparent">
+                    <SelectValue>
+                      {languages.find(l => l.code === selectedLanguage)?.flag} {languages.find(l => l.code === selectedLanguage)?.nativeName}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {languages.map((lang) => (
+                      <SelectItem key={lang.code} value={lang.code}>
+                        <span className="flex items-center gap-2">
+                          <span>{lang.flag}</span>
+                          <span>{lang.nativeName}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div 
@@ -1014,14 +1069,24 @@ const SidebarContent = ({
             </Button>
           </div>
           
-          <div className="flex-1 overflow-hidden">
-            <Textarea
-              id="note-content-textarea"
-              value={noteContent}
-              onChange={(e) => setNoteContent(e.target.value)}
-              placeholder="Notunuzu buraya yazın..."
-              className="h-full min-h-[300px] resize-none border-0 focus-visible:ring-0"
-            />
+          <div className="flex-1 flex gap-4 overflow-hidden min-h-[300px]">
+            {/* Editor */}
+            <div className="flex-1">
+              <p className="text-xs text-muted-foreground mb-2">Düzenle</p>
+              <Textarea
+                id="note-content-textarea"
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                placeholder="Notunuzu buraya yazın..."
+                className="h-full min-h-[280px] resize-none border focus-visible:ring-1"
+              />
+            </div>
+            
+            {/* Preview */}
+            <div className="flex-1 border rounded-md p-3 overflow-auto">
+              <p className="text-xs text-muted-foreground mb-2">Önizleme</p>
+              <RichTextRenderer content={noteContent} className="text-sm" />
+            </div>
           </div>
         </DialogContent>
       </Dialog>
