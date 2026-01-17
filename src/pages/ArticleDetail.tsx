@@ -64,8 +64,12 @@ const ArticleDetail = () => {
         {/* Metadata */}
         <div className="flex items-center gap-3 text-sm text-muted-foreground mb-6">
           <span className="font-semibold text-primary">{article.source}</span>
-          <span>•</span>
-          <span>{getRelativeTime(article.publishedAt)}</span>
+          {article.publishedAt && (
+            <>
+              <span>•</span>
+              <span>{getRelativeTime(article.publishedAt)}</span>
+            </>
+          )}
         </div>
 
         {/* Title */}
