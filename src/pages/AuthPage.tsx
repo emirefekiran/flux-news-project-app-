@@ -81,6 +81,8 @@ const AuthPage = () => {
   };
 
   const handleRecoveryKeyConfirmed = () => {
+    // Clear the flag and navigate
+    sessionStorage.removeItem('showRecoveryKeyModal');
     setShowRecoveryKeyModal(false);
     navigate("/");
   };
@@ -200,6 +202,9 @@ const AuthPage = () => {
         return;
       }
 
+      // Set flag to prevent redirect while showing recovery key
+      sessionStorage.setItem('showRecoveryKeyModal', 'true');
+      
       // Show recovery key modal
       setGeneratedRecoveryKey(recoveryKeyPlain);
       setShowRecoveryKeyModal(true);
