@@ -652,7 +652,15 @@ export const clearArticleCache = () => {
 };
 
 // Helper function to get relative time display
-export const getRelativeTime = (date: Date): string => {
+export const getRelativeTime = (date: Date | undefined | null): string => {
+  // Handle undefined or null dates
+  if (!date) return '';
+  
+  // Handle invalid date objects
+  if (!(date instanceof Date) || isNaN(date.getTime())) {
+    return '';
+  }
+  
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
