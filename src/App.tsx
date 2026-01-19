@@ -32,7 +32,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 // Public route that redirects to home if already logged in
-// But allows staying on auth page if showRecoveryKey is in session storage
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, isLoading } = useAuth();
 
@@ -44,10 +43,7 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  // Check if we're showing recovery key modal - don't redirect if so
-  const showingRecoveryKey = sessionStorage.getItem('showRecoveryKeyModal') === 'true';
-
-  if (user && !showingRecoveryKey) {
+  if (user) {
     return <Navigate to="/" replace />;
   }
 
