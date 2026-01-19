@@ -82,7 +82,12 @@ const resources = {
         deleteForMe: 'Delete for me',
         deleteConversation: 'Delete conversation',
         reply: 'Reply',
-        startConversation: 'Start a new conversation'
+        startConversation: 'Start a new conversation',
+        messageDeleted: '(message deleted)',
+        searchResults: 'Search Results',
+        attachPhoto: 'Photo/Video',
+        attachFile: 'File',
+        attachVoice: 'Voice'
       },
       auth: {
         login: 'Login',
@@ -95,7 +100,28 @@ const resources = {
         dontHaveAccount: "Don't have an account?",
         resetPassword: 'Reset Password',
         back: 'Back',
-        enterEmail: 'Enter your email to reset password'
+        enterEmail: 'Enter your email to reset password',
+        enterUsernameAndEmail: 'Enter your username and email.',
+        newPassword: 'New Password',
+        allFieldsRequired: 'All fields are required',
+        passwordMinLength: 'Password must be at least 6 characters',
+        invalidEmail: 'Enter a valid email address',
+        usernameTaken: 'This username is already taken',
+        emailTaken: 'This email is already in use',
+        signupFailed: 'Signup failed. Please try again.',
+        profileCreateFailed: 'Profile creation failed',
+        signupSuccess: 'Account created! You can now login.',
+        loginFailed: 'Login failed. Check your credentials.',
+        loginSuccess: 'Login successful!',
+        errorOccurred: 'An error occurred',
+        emailPasswordRequired: 'Email and password are required',
+        infoNotMatch: 'Information does not match',
+        passwordResetInfo: 'Information verified. Please log in with your old password and change it, or contact support.'
+      },
+      article: {
+        readOriginal: 'Read Original Source',
+        saveArticle: 'Save Article',
+        removeFromSaved: 'Remove from Saved'
       }
     }
   },
@@ -178,7 +204,12 @@ const resources = {
         deleteForMe: 'Benim için sil',
         deleteConversation: 'Konuşmayı sil',
         reply: 'Yanıtla',
-        startConversation: 'Yeni konuşma başlat'
+        startConversation: 'Yeni konuşma başlat',
+        messageDeleted: '(mesaj silindi)',
+        searchResults: 'Arama Sonuçları',
+        attachPhoto: 'Fotoğraf/Video',
+        attachFile: 'Dosya',
+        attachVoice: 'Ses'
       },
       auth: {
         login: 'Giriş Yap',
@@ -191,7 +222,27 @@ const resources = {
         dontHaveAccount: 'Hesabınız yok mu?',
         resetPassword: 'Şifreyi Sıfırla',
         back: 'Geri dön',
-        enterEmail: 'Şifrenizi sıfırlamak için e-postanızı girin'
+        enterUsernameAndEmail: 'Kullanıcı adınızı ve e-postanızı girin.',
+        newPassword: 'Yeni Şifre',
+        allFieldsRequired: 'Tüm alanları doldurun',
+        passwordMinLength: 'Şifre en az 6 karakter olmalıdır',
+        invalidEmail: 'Geçerli bir e-posta adresi girin',
+        usernameTaken: 'Bu kullanıcı adı zaten alınmış',
+        emailTaken: 'Bu e-posta adresi zaten kullanılıyor',
+        signupFailed: 'Kayıt başarısız. Lütfen tekrar deneyin.',
+        profileCreateFailed: 'Profil oluşturulamadı',
+        signupSuccess: 'Hesap oluşturuldu! Giriş yapabilirsiniz.',
+        loginFailed: 'Giriş başarısız. Bilgilerinizi kontrol edin.',
+        loginSuccess: 'Giriş başarılı!',
+        errorOccurred: 'Bir hata oluştu',
+        emailPasswordRequired: 'E-posta ve şifre gereklidir',
+        infoNotMatch: 'Bilgiler eşleşmedi',
+        passwordResetInfo: 'Bilgiler doğrulandı. Lütfen eski şifrenizle giriş yapıp şifrenizi değiştirin.'
+      },
+      article: {
+        readOriginal: 'Orijinal Kaynağı Oku',
+        saveArticle: 'Makaleyi Kaydet',
+        removeFromSaved: 'Kaydedilenlerden Çıkar'
       }
     }
   },
