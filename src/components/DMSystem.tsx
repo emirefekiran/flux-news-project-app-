@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Send, Search, MoreVertical, Reply, Trash2, User, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Send, Search, MoreVertical, Reply, Trash2, User, MessageSquare, Info, Plus, Image, FileText, Mic } from 'lucide-react';
 import { useDM } from '@/hooks/useDM';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
 interface Profile {
@@ -64,50 +69,13 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
         <h2 className="text-lg font-semibold text-foreground">{t('dm.title')}</h2>
       </div>
 
-      {/* Search */}
-      <div className="p-3 border-b border-border">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder={t('dm.searchUsers')}
-            className="pl-9 bg-muted border-0"
-          />
-        </div>
-
-        {/* Search Results */}
-        {searchResults.length > 0 && (
-          <div className="mt-2 bg-card rounded-lg border border-border max-h-48 overflow-auto">
-            {searchResults.map((profile) => (
-              <div
-                key={profile.user_id}
-                className="flex items-center gap-3 p-3 hover:bg-muted cursor-pointer transition-colors"
-                onClick={() => handleStartChat(profile.user_id)}
-              >
-                <div className="w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
-                  {profile.avatar_url ? (
-                    <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <User className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                  )}
-                </div>
-                <span className="font-medium text-foreground">{profile.username}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Conversations List */}
       <ScrollArea className="flex-1">
         {isLoading ? (
           <div className="p-4 text-center text-muted-foreground">
             {t('loading')}
           </div>
-        ) : conversations.length === 0 ? (
+        ) : conversations.length === 0 && !searchQuery ? (
           <div className="p-8 text-center">
             <MessageSquare className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
             <p className="text-muted-foreground">{t('dm.noConversations')}</p>
@@ -135,7 +103,7 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
                 </p>
                 <p className="text-sm text-muted-foreground truncate">
                   {conv.last_message?.is_deleted
-                    ? '(deleted)'
+                    ? t('dm.messageDeleted', '(mesaj silindi)')
                     : conv.last_message?.content || t('dm.startConversation')}
                 </p>
               </div>
@@ -161,7 +129,47 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
             </div>
           ))
         )}
+
+        {/* Search Results */}
+        {searchResults.length > 0 && (
+          <div className="border-t border-border">
+            <p className="px-4 py-2 text-xs text-muted-foreground font-medium uppercase">
+              {t('dm.searchResults', 'Arama Sonuçları')}
+            </p>
+            {searchResults.map((profile) => (
+              <div
+                key={profile.user_id}
+                className="flex items-center gap-3 p-4 hover:bg-muted cursor-pointer transition-colors"
+                onClick={() => handleStartChat(profile.user_id)}
+              >
+                <div className="w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
+                  {profile.avatar_url ? (
+                    <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <User className="w-5 h-5 text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+                <span className="font-medium text-foreground">{profile.username}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </ScrollArea>
+
+      {/* Bottom Search Bar */}
+      <div className="p-3 border-t border-border bg-card">
+        <div className="relative">
+          <Input
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder={t('dm.searchUsers')}
+            className="pr-10 bg-muted border-0 rounded-full"
+          />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        </div>
+      </div>
     </div>
   );
 };
@@ -172,6 +180,7 @@ export const DMChat = ({ onBack }: { onBack: () => void }) => {
   const { activeConversation, messages, sendMessage, deleteMessage } = useDM();
   const [messageText, setMessageText] = useState('');
   const [replyTo, setReplyTo] = useState<typeof messages[0] | null>(null);
+  const [showAttachMenu, setShowAttachMenu] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -212,21 +221,26 @@ export const DMChat = ({ onBack }: { onBack: () => void }) => {
 
   return (
     <div className="flex flex-col h-full bg-background">
-      {/* Header */}
-      <div className="flex items-center gap-3 p-4 border-b border-border bg-card">
-        <Button variant="ghost" size="icon" onClick={onBack}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div className="w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
-          {otherUser?.avatar_url ? (
-            <img src={otherUser.avatar_url} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <User className="w-5 h-5 text-muted-foreground" />
-            </div>
-          )}
+      {/* Header - Matching reference image */}
+      <div className="flex items-center justify-between p-4 border-b border-border bg-card">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={onBack} className="h-8 w-8">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
+            {otherUser?.avatar_url ? (
+              <img src={otherUser.avatar_url} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <User className="w-5 h-5 text-muted-foreground" />
+              </div>
+            )}
+          </div>
+          <span className="font-semibold text-foreground">@{otherUser?.username || 'Unknown'}</span>
         </div>
-        <span className="font-semibold text-foreground">@{otherUser?.username || 'Unknown'}</span>
+        <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Info className="h-5 w-5" />
+        </Button>
       </div>
 
       {/* Messages */}
@@ -268,7 +282,7 @@ export const DMChat = ({ onBack }: { onBack: () => void }) => {
                     )}
                   >
                     {isDeleted ? (
-                      <span className="text-muted-foreground">(deleted)</span>
+                      <span className="text-muted-foreground">{t('dm.messageDeleted', '(mesaj silindi)')}</span>
                     ) : (
                       <>
                         <p className="text-sm break-words">{msg.content}</p>
@@ -323,23 +337,48 @@ export const DMChat = ({ onBack }: { onBack: () => void }) => {
         </div>
       )}
 
-      {/* Input */}
+      {/* Input - Matching reference image with + button and attachment menu */}
       <div className="flex items-center gap-2 p-4 border-t border-border bg-card">
-        <Input
-          ref={inputRef}
-          value={messageText}
-          onChange={(e) => setMessageText(e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder={t('dm.typeMessage')}
-          className="flex-1 bg-muted border-0"
-        />
+        <div className="flex-1 flex items-center gap-2 bg-muted rounded-full px-2">
+          <Input
+            ref={inputRef}
+            value={messageText}
+            onChange={(e) => setMessageText(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder={t('dm.typeMessage')}
+            className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+          />
+          <Popover open={showAttachMenu} onOpenChange={setShowAttachMenu}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                <Plus className="h-5 w-5" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-48 p-2">
+              <div className="space-y-1">
+                <Button variant="ghost" className="w-full justify-start gap-2 h-10" onClick={() => setShowAttachMenu(false)}>
+                  <Image className="h-4 w-4" />
+                  {t('dm.attachPhoto', 'Fotoğraf/Video')}
+                </Button>
+                <Button variant="ghost" className="w-full justify-start gap-2 h-10" onClick={() => setShowAttachMenu(false)}>
+                  <FileText className="h-4 w-4" />
+                  {t('dm.attachFile', 'Dosya')}
+                </Button>
+                <Button variant="ghost" className="w-full justify-start gap-2 h-10" onClick={() => setShowAttachMenu(false)}>
+                  <Mic className="h-4 w-4" />
+                  {t('dm.attachVoice', 'Ses')}
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
         <Button
           size="icon"
           onClick={handleSend}
           disabled={!messageText.trim()}
-          className="rounded-full"
+          className="rounded-full h-10 w-10"
         >
-          <Send className="h-4 w-4" />
+          <MessageSquare className="h-4 w-4" />
         </Button>
       </div>
     </div>
