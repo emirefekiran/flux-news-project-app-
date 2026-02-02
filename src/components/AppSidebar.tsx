@@ -24,7 +24,6 @@ import {
   List,
   CheckSquare,
   Globe,
-  MessageSquare,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -69,7 +68,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { RichTextRenderer } from "@/components/RichTextRenderer";
-import { DMSystem } from "@/components/DMSystem";
 
 interface Note {
   id: string;
@@ -108,7 +106,6 @@ const SidebarContent = ({
   const [calendarOpen, setCalendarOpen] = useState(true);
   const [eventsOpen, setEventsOpen] = useState(true);
   const [savedOpen, setSavedOpen] = useState(true);
-  const [messagesOpen, setMessagesOpen] = useState(false);
 
   // Data states
   const [notes, setNotes] = useState<Note[]>([]);
@@ -122,7 +119,6 @@ const SidebarContent = ({
   const [isNoteExpandedOpen, setIsNoteExpandedOpen] = useState(false);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [isDMModalOpen, setIsDMModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [expandedNote, setExpandedNote] = useState<Note | null>(null);
@@ -532,27 +528,6 @@ const SidebarContent = ({
             </DropdownMenu>
           </div>
 
-          {/* Messages Section */}
-          <Collapsible open={messagesOpen} onOpenChange={setMessagesOpen}>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2 p-0 h-auto hover:bg-transparent w-full justify-start">
-                {messagesOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                <MessageSquare className="h-4 w-4" />
-                <span className="font-medium">{t('sidebar.messages')}</span>
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="mt-2">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => setIsDMModalOpen(true)}
-              >
-                <MessageSquare className="mr-2 h-4 w-4" />
-                {t('dm.title')}
-              </Button>
-            </CollapsibleContent>
-          </Collapsible>
-
           {/* Notes Section */}
           <Collapsible open={notesOpen} onOpenChange={setNotesOpen}>
             <div className="flex items-center justify-between">
@@ -678,13 +653,6 @@ const SidebarContent = ({
           </Collapsible>
         </div>
       </ScrollArea>
-
-      {/* DM Modal */}
-      <Dialog open={isDMModalOpen} onOpenChange={setIsDMModalOpen}>
-        <DialogContent className="max-w-md h-[80vh] p-0">
-          <DMSystem onClose={() => setIsDMModalOpen(false)} />
-        </DialogContent>
-      </Dialog>
 
       {/* Profile Edit Modal */}
       <Dialog open={isProfileModalOpen} onOpenChange={setIsProfileModalOpen}>
