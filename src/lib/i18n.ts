@@ -91,7 +91,9 @@ const resources = {
         searchResults: 'Search Results',
         attachPhoto: 'Photo/Video',
         attachFile: 'File',
-        attachVoice: 'Voice'
+        attachVoice: 'Voice',
+        online: 'Online',
+        offline: 'Offline'
       },
       auth: {
         login: 'Login',
@@ -207,7 +209,9 @@ const resources = {
         searchResults: 'Arama Sonuçları',
         attachPhoto: 'Fotoğraf/Video',
         attachFile: 'Dosya',
-        attachVoice: 'Ses'
+        attachVoice: 'Ses',
+        online: 'Çevrimiçi',
+        offline: 'Çevrimdışı'
       },
       auth: {
         login: 'Giriş Yap',
@@ -314,7 +318,10 @@ const resources = {
         deleteForMe: 'Eliminar para mí',
         deleteConversation: 'Eliminar conversación',
         reply: 'Responder',
-        startConversation: 'Iniciar nueva conversación'
+        startConversation: 'Iniciar nueva conversación',
+        online: 'En línea',
+        offline: 'Desconectado',
+        noMessages: 'Sin mensajes'
       },
       auth: {
         login: 'Iniciar Sesión',
@@ -410,7 +417,10 @@ const resources = {
         deleteForMe: 'Supprimer pour moi',
         deleteConversation: 'Supprimer la conversation',
         reply: 'Répondre',
-        startConversation: 'Démarrer une nouvelle conversation'
+        startConversation: 'Démarrer une nouvelle conversation',
+        online: 'En ligne',
+        offline: 'Hors ligne',
+        noMessages: 'Aucun message'
       },
       auth: {
         login: 'Connexion',
@@ -506,7 +516,10 @@ const resources = {
         deleteForMe: 'Für mich löschen',
         deleteConversation: 'Gespräch löschen',
         reply: 'Antworten',
-        startConversation: 'Neues Gespräch beginnen'
+        startConversation: 'Neues Gespräch beginnen',
+        online: 'Online',
+        offline: 'Offline',
+        noMessages: 'Keine Nachrichten'
       },
       auth: {
         login: 'Anmelden',
@@ -602,7 +615,10 @@ const resources = {
         deleteForMe: 'حذف لي',
         deleteConversation: 'حذف المحادثة',
         reply: 'رد',
-        startConversation: 'بدء محادثة جديدة'
+        startConversation: 'بدء محادثة جديدة',
+        online: 'متصل',
+        offline: 'غير متصل',
+        noMessages: 'لا توجد رسائل'
       },
       auth: {
         login: 'تسجيل الدخول',
@@ -698,7 +714,10 @@ const resources = {
         deleteForMe: 'Удалить для меня',
         deleteConversation: 'Удалить разговор',
         reply: 'Ответить',
-        startConversation: 'Начать новый разговор'
+        startConversation: 'Начать новый разговор',
+        online: 'В сети',
+        offline: 'Не в сети',
+        noMessages: 'Нет сообщений'
       },
       auth: {
         login: 'Войти',
@@ -794,7 +813,10 @@ const resources = {
         deleteForMe: 'Excluir para mim',
         deleteConversation: 'Excluir conversa',
         reply: 'Responder',
-        startConversation: 'Iniciar nova conversa'
+        startConversation: 'Iniciar nova conversa',
+        online: 'Online',
+        offline: 'Offline',
+        noMessages: 'Sem mensagens'
       },
       auth: {
         login: 'Entrar',
@@ -890,7 +912,10 @@ const resources = {
         deleteForMe: 'Elimina per me',
         deleteConversation: 'Elimina conversazione',
         reply: 'Rispondi',
-        startConversation: 'Inizia nuova conversazione'
+        startConversation: 'Inizia nuova conversazione',
+        online: 'Online',
+        offline: 'Offline',
+        noMessages: 'Nessun messaggio'
       },
       auth: {
         login: 'Accedi',
@@ -986,7 +1011,10 @@ const resources = {
         deleteForMe: '为我删除',
         deleteConversation: '删除对话',
         reply: '回复',
-        startConversation: '开始新对话'
+        startConversation: '开始新对话',
+        online: '在线',
+        offline: '离线',
+        noMessages: '没有消息'
       },
       auth: {
         login: '登录',
@@ -1082,7 +1110,10 @@ const resources = {
         deleteForMe: 'मेरे लिए हटाएं',
         deleteConversation: 'बातचीत हटाएं',
         reply: 'जवाब दें',
-        startConversation: 'नई बातचीत शुरू करें'
+        startConversation: 'नई बातचीत शुरू करें',
+        online: 'ऑनलाइन',
+        offline: 'ऑफलाइन',
+        noMessages: 'कोई संदेश नहीं'
       },
       auth: {
         login: 'लॉग इन',
