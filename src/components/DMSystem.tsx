@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Send, Search, MoreVertical, Reply, Trash2, User, MessageSquare, Info, Plus, Image, FileText, Mic, Copy } from 'lucide-react';
 import { useDM } from '@/hooks/useDM';
 import { useAuth } from '@/hooks/useAuth';
+import { usePresence } from '@/hooks/usePresence';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -20,6 +21,21 @@ import {
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
+// Online status indicator component
+const OnlineIndicator = ({ isOnline, size = 'sm' }: { isOnline: boolean; size?: 'sm' | 'md' }) => {
+  const sizeClass = size === 'sm' ? 'w-2.5 h-2.5' : 'w-3 h-3';
+  return (
+    <span
+      className={cn(
+        sizeClass,
+        'rounded-full border-2 border-background absolute bottom-0 right-0',
+        isOnline ? 'bg-green-500' : 'bg-muted-foreground/50'
+      )}
+      title={isOnline ? 'Online' : 'Offline'}
+    />
+  );
+};
+
 interface Profile {
   user_id: string;
   username: string;
@@ -29,6 +45,7 @@ interface Profile {
 export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) => void }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isUserOnline } = usePresence();
   const { conversations, isLoading, startConversation, deleteConversation, searchUsers, setActiveConversation, fetchMessages } = useDM();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Profile[]>([]);
@@ -106,7 +123,7 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
               className="flex items-center gap-3 p-4 hover:bg-muted cursor-pointer transition-colors"
               onClick={() => handleStartChat(profile.user_id)}
             >
-              <div className="w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
+              <div className="relative w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
                 {profile.avatar_url ? (
                   <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -114,6 +131,7 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
                     <User className="w-5 h-5 text-muted-foreground" />
                   </div>
                 )}
+                <OnlineIndicator isOnline={isUserOnline(profile.user_id)} />
               </div>
               <span className="font-medium text-foreground">@{profile.username}</span>
             </div>
@@ -140,7 +158,7 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
               className="flex items-center gap-3 p-4 hover:bg-muted cursor-pointer transition-colors border-b border-border/50"
               onClick={() => handleOpenConversation(conv)}
             >
-              <div className="w-12 h-12 rounded-full bg-muted overflow-hidden flex-shrink-0">
+              <div className="relative w-12 h-12 rounded-full bg-muted overflow-hidden flex-shrink-0">
                 {conv.other_user?.avatar_url ? (
                   <img src={conv.other_user.avatar_url} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -148,6 +166,7 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
                     <User className="w-6 h-6 text-muted-foreground" />
                   </div>
                 )}
+                {conv.other_user && <OnlineIndicator isOnline={isUserOnline(conv.other_user.user_id)} size="md" />}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-foreground truncate">
@@ -186,6 +205,7 @@ export const DMInbox = ({ onOpenChat }: { onOpenChat: (conversationId: string) =
 export const DMChat = ({ onBack }: { onBack: () => void }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isUserOnline } = usePresence();
   const { activeConversation, messages, sendMessage, deleteMessage } = useDM();
   const [messageText, setMessageText] = useState('');
   const [replyTo, setReplyTo] = useState<typeof messages[0] | null>(null);
@@ -241,7 +261,7 @@ export const DMChat = ({ onBack }: { onBack: () => void }) => {
           <Button variant="ghost" size="icon" onClick={onBack} className="h-8 w-8">
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
+          <div className="relative w-10 h-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
             {otherUser?.avatar_url ? (
               <img src={otherUser.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
@@ -249,8 +269,14 @@ export const DMChat = ({ onBack }: { onBack: () => void }) => {
                 <User className="w-5 h-5 text-muted-foreground" />
               </div>
             )}
+            {otherUser && <OnlineIndicator isOnline={isUserOnline(otherUser.user_id)} />}
           </div>
-          <span className="font-semibold text-foreground">@{otherUser?.username || 'Unknown'}</span>
+          <div className="flex flex-col">
+            <span className="font-semibold text-foreground">@{otherUser?.username || 'Unknown'}</span>
+            <span className="text-xs text-muted-foreground">
+              {otherUser && isUserOnline(otherUser.user_id) ? t('dm.online', 'Çevrimiçi') : t('dm.offline', 'Çevrimdışı')}
+            </span>
+          </div>
         </div>
         <Button variant="ghost" size="icon" className="h-8 w-8">
           <Info className="h-5 w-5" />
