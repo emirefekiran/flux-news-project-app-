@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
+import { InstallPWA } from "@/components/InstallPWA";
 import Index from "./pages/Index";
 import ArticleDetail from "./pages/ArticleDetail";
 import AuthPage from "./pages/AuthPage";
@@ -64,6 +66,8 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider defaultTheme="dark" storageKey="flux-theme">
       <TooltipProvider>
+        <OfflineIndicator />
+        <InstallPWA />
         <Toaster />
         <Sonner />
         <BrowserRouter>
