@@ -11,7 +11,7 @@ import { IpBadge } from "@/components/IpBadge";
 import Index from "./pages/Index";
 import ArticleDetail from "./pages/ArticleDetail";
 import AuthPage from "./pages/AuthPage";
-import AdminIpLogs from "./pages/AdminIpLogs";
+import NotFound from "./pages/NotFound";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
