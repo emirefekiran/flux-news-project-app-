@@ -13,7 +13,7 @@ export const useEventReminders = (
   onEventClick?: (eventId: string) => void
 ) => {
   const notifiedEvents = useRef<Set<string>>(new Set());
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const checkUpcomingEvents = useCallback(() => {
     const now = new Date();
