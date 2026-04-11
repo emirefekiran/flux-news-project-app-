@@ -7,9 +7,11 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { InstallPWA } from "@/components/InstallPWA";
+import { IpBadge } from "@/components/IpBadge";
 import Index from "./pages/Index";
 import ArticleDetail from "./pages/ArticleDetail";
 import AuthPage from "./pages/AuthPage";
+import AdminIpLogs from "./pages/AdminIpLogs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +59,7 @@ const AppRoutes = () => (
     <Route path="/auth" element={<PublicRoute><AuthPage /></PublicRoute>} />
     <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
     <Route path="/article/:slug" element={<ProtectedRoute><ArticleDetail /></ProtectedRoute>} />
+    <Route path="/admin/ip-logs" element={<ProtectedRoute><AdminIpLogs /></ProtectedRoute>} />
     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
     <Route path="*" element={<NotFound />} />
   </Routes>
@@ -72,6 +75,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <IpBadge />
             <AppRoutes />
           </AuthProvider>
         </BrowserRouter>
