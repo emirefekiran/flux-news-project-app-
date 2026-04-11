@@ -138,7 +138,7 @@ const SidebarContent = ({
 
   // Auto-save state
   const [autoSaveStatus, setAutoSaveStatus] = useState<"saved" | "saving" | "unsaved">("saved");
-  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Event reminder callback
   const handleEventReminderClick = useCallback((eventId: string) => {
