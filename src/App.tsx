@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { InstallPWA } from "@/components/InstallPWA";
-import { IpBadge } from "@/components/IpBadge";
+
 import Index from "./pages/Index";
 import ArticleDetail from "./pages/ArticleDetail";
 import AuthPage from "./pages/AuthPage";
@@ -74,7 +74,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
-            <IpBadge />
+            
             <AppRoutes />
           </AuthProvider>
         </BrowserRouter>
