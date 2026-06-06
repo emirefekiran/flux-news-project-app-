@@ -74,7 +74,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
-            <IpBadge />
+            
             <AppRoutes />
           </AuthProvider>
         </BrowserRouter>
