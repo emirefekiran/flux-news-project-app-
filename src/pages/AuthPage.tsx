@@ -64,21 +64,21 @@ const AuthPage = () => {
 
     setIsLoading(true);
     try {
-      // Login using internal email generated from username
       const internalEmail = generateInternalEmail(username);
-      
-      const { error } = await supabase.auth.signInWithPassword({
+
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: internalEmail,
-        password: password
+        password,
       });
 
-      if (error) {
+      if (error || !data.session) {
+        console.error('Login error:', error);
         toast.error(t('auth.loginFailed', 'Giriş başarısız. Bilgilerinizi kontrol edin.'));
         return;
       }
 
       toast.success(t('auth.loginSuccess', 'Giriş başarılı!'));
-      navigate("/");
+      navigate("/", { replace: true });
     } catch (error) {
       console.error('Login error:', error);
       toast.error(t('auth.errorOccurred', 'Bir hata oluştu'));
@@ -88,7 +88,9 @@ const AuthPage = () => {
   };
 
   const handleSignup = async () => {
-    if (!username.trim() || !password.trim()) {
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (!cleanUsername || !password.trim()) {
       toast.error(t('auth.allFieldsRequired', 'Tüm alanları doldurun'));
       return;
     }
@@ -98,72 +100,85 @@ const AuthPage = () => {
       return;
     }
 
-    // Username validation - only alphanumeric and underscore
-    const usernameRegex = /^[a-zA-Z0-9_]+$/;
-    if (!usernameRegex.test(username.trim())) {
+    if (cleanUsername.length < 3) {
+      toast.error(t('auth.usernameMinLength', 'Kullanıcı adı en az 3 karakter olmalıdır'));
+      return;
+    }
+
+    if (!/^[a-z0-9_]+$/.test(cleanUsername)) {
       toast.error(t('auth.usernameInvalid', 'Kullanıcı adı sadece harf, rakam ve alt çizgi içerebilir'));
       return;
     }
 
     setIsLoading(true);
     try {
-      // Check if username already exists
       const { data: usernameExists } = await supabase
-        .rpc('check_username_exists', { check_username: username.toLowerCase() });
+        .rpc('check_username_exists', { check_username: cleanUsername });
 
       if (usernameExists) {
         toast.error(t('auth.usernameTaken', 'Bu kullanıcı adı zaten alınmış'));
-        setIsLoading(false);
         return;
       }
 
-      // Generate internal email from username
-      const internalEmail = generateInternalEmail(username);
+      const internalEmail = generateInternalEmail(cleanUsername);
 
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: internalEmail,
-        password: password,
+        password,
         options: {
-          emailRedirectTo: window.location.origin
-        }
+          emailRedirectTo: window.location.origin,
+          data: { username: cleanUsername },
+        },
       });
 
       if (signUpError || !authData.user) {
-        if (signUpError?.message?.includes('already registered')) {
+        console.error('Signup error:', signUpError);
+        if (signUpError?.message?.toLowerCase().includes('already registered')) {
           toast.error(t('auth.usernameTaken', 'Bu kullanıcı adı zaten alınmış'));
         } else {
-          toast.error(t('auth.signupFailed', 'Kayıt başarısız. Lütfen tekrar deneyin.'));
+          toast.error(signUpError?.message || t('auth.signupFailed', 'Kayıt başarısız. Lütfen tekrar deneyin.'));
         }
-        console.error('Signup error:', signUpError);
-        setIsLoading(false);
         return;
       }
 
-      // Upload avatar if provided
+      if (!authData.session) {
+        // Fallback: oturum dönmediyse hemen giriş yap
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: internalEmail,
+          password,
+        });
+        if (signInError) {
+          console.error('Post-signup login error:', signInError);
+          toast.error(t('auth.signupFailed', 'Kayıt başarısız. Lütfen tekrar deneyin.'));
+          return;
+        }
+      }
+
       let avatarUrl: string | null = null;
       if (avatarFile) {
         avatarUrl = await uploadAvatar(authData.user.id);
       }
 
-      // Create profile
       const { error: profileError } = await supabase
         .from('profiles')
-        .insert({
-          user_id: authData.user.id,
-          username: username.toLowerCase(),
-          avatar_url: avatarUrl,
-          preferred_language: 'tr'
-        });
+        .upsert(
+          {
+            user_id: authData.user.id,
+            username: cleanUsername,
+            avatar_url: avatarUrl,
+            preferred_language: 'tr',
+          },
+          { onConflict: 'user_id' }
+        );
 
       if (profileError) {
         console.error('Profile creation error:', profileError);
         toast.error(t('auth.profileCreateFailed', 'Profil oluşturulamadı'));
-        setIsLoading(false);
         return;
       }
 
       toast.success(t('auth.signupSuccess', 'Hesap oluşturuldu!'));
-      navigate("/");
+      navigate("/", { replace: true });
     } catch (error) {
       console.error('Signup error:', error);
       toast.error(t('auth.errorOccurred', 'Bir hata oluştu'));
@@ -171,6 +186,7 @@ const AuthPage = () => {
       setIsLoading(false);
     }
   };
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
