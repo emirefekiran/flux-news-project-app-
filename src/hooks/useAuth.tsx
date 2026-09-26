@@ -58,42 +58,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-
-        if (session?.user) {
-          // Use setTimeout to avoid Supabase deadlock
-          setTimeout(async () => {
-            const profileData = await fetchProfile(session.user.id);
-            setProfile(profileData);
-            setIsLoading(false);
-          }, 0);
-        } else {
-          setProfile(null);
-          setIsLoading(false);
-        }
-      }
-    );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-
-      if (session?.user) {
-        fetchProfile(session.user.id).then((profileData) => {
-          setProfile(profileData);
-          setIsLoading(false);
-        });
+    let active = true;
+    const loadProfile = (userId: string) => {
+      fetchProfile(userId)
+        .then((p) => { if (active) setProfile(p); })
+        .catch(() => {});
+    };
+    const applySession = (s: Session | null) => {
+      if (!active) return;
+      setSession(s);
+      setUser(s?.user ?? null);
+      setIsLoading(false);
+      if (s?.user) {
+        const id = s.user.id;
+        setTimeout(() => loadProfile(id), 0);
       } else {
-        setIsLoading(false);
+        setProfile(null);
       }
+    };
+
+    // Safety: never stay on the loading screen more than 4s
+    const safety = setTimeout(() => { if (active) setIsLoading(false); }, 4000);
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      applySession(s);
     });
 
-    return () => subscription.unsubscribe();
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => applySession(session))
+      .catch(() => { if (active) setIsLoading(false); });
+
+    return () => {
+      active = false;
+      clearTimeout(safety);
+      subscription.unsubscribe();
+    };
   }, []);
 
   return (
