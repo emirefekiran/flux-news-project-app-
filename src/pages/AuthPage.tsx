@@ -73,7 +73,19 @@ const AuthPage = () => {
 
       if (error || !data.session) {
         console.error('Login error:', error);
-        toast.error(t('auth.loginFailed', 'Giriş başarısız. Bilgilerinizi kontrol edin.'));
+        const errorMessage = error?.message?.toLowerCase() ?? '';
+        const isServiceUnavailable =
+          (error?.status ?? 0) >= 500 ||
+          errorMessage.includes('fetch') ||
+          errorMessage.includes('network');
+
+        if (isServiceUnavailable) {
+          toast.error(t('auth.serviceUnavailable', 'Giriş servisine şu anda ulaşılamıyor. Lütfen kısa süre sonra tekrar deneyin.'));
+        } else if (errorMessage.includes('email not confirmed')) {
+          toast.error(t('auth.accountNotConfirmed', 'Hesabınız henüz etkinleştirilmemiş. Lütfen yöneticinizle iletişime geçin.'));
+        } else {
+          toast.error(t('auth.loginFailed', 'Giriş başarısız. Kullanıcı adınızı ve şifrenizi kontrol edin.'));
+        }
         return;
       }
 
