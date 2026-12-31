@@ -212,7 +212,7 @@ const AuthPage = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
       {/* Logo */}
-      <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-8">
+      <h1 className="text-4xl font-bold text-foreground mb-8">
         Flux
       </h1>
 

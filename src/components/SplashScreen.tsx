@@ -14,18 +14,18 @@ export const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-primary via-secondary to-accent transition-opacity duration-500 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[hsl(var(--splash-background))] text-[hsl(var(--splash-foreground))] transition-opacity duration-500 ${
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
       <div className="text-center">
-        <h1 className="text-7xl font-bold text-white mb-4 animate-scale-in">
+        <h1 className="text-7xl font-bold mb-4 animate-scale-in">
           Flux
         </h1>
         <div className="flex items-center justify-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-white animate-pulse" style={{ animationDelay: "0ms" }} />
-          <div className="h-2 w-2 rounded-full bg-white animate-pulse" style={{ animationDelay: "150ms" }} />
-          <div className="h-2 w-2 rounded-full bg-white animate-pulse" style={{ animationDelay: "300ms" }} />
+          <div className="h-2 w-2 rounded-full bg-current animate-pulse" style={{ animationDelay: "0ms" }} />
+          <div className="h-2 w-2 rounded-full bg-current animate-pulse" style={{ animationDelay: "150ms" }} />
+          <div className="h-2 w-2 rounded-full bg-current animate-pulse" style={{ animationDelay: "300ms" }} />
         </div>
       </div>
     </div>
